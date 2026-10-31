@@ -18,7 +18,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@Autonomous(name = "AutoPath", group = "Autonomous")
+@Autonomous(name = "AutoInsideTopFlower", group = "Autonomous")
 public class AutoInsideTopFlower extends LinearOpMode {
 
     private Follower follower;
