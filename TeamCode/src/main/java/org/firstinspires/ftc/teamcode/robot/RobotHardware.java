@@ -70,7 +70,7 @@ public class RobotHardware {
         initDrivetrain(hardwareMap);
         initLaunchMotor(hardwareMap);
         initIntakeTransferTrigger(hardwareMap);
-        initHood(hardwareMap);
+        //initHood(hardwareMap);
         //initTurret(hardwareMap);
     }
 
@@ -96,7 +96,7 @@ public class RobotHardware {
     public void initLaunchMotor(HardwareMap hardwareMap) {
         launchMotor1     = hardwareMap.get(DcMotorEx.class, "launch_motor");
         launchMotor1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        launchMotor1.setDirection(DcMotorEx.Direction.REVERSE);
+        launchMotor1.setDirection(DcMotorEx.Direction.FORWARD);
         launchMotor1.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
     }
     public void initIntakeTransferTrigger(HardwareMap hardwareMap) {

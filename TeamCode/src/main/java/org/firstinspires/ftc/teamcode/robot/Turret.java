@@ -24,7 +24,7 @@ public class Turret {
 
     private double localizeDx = 10;
     private double zeroOffset = 0;
-    private double startTicks = 0;
+    private double startTicks;
 
     private double currPos = 0;
     private double rawPos;
@@ -33,7 +33,8 @@ public class Turret {
 
     private enum LocalizeState {
         NEGATIVE,
-        UNDEFINED, POSITIVE
+        UNDEFINED,
+        POSITIVE
     }
     private LocalizeState localizeState = LocalizeState.NEGATIVE;
     private final ElapsedTime timer = new ElapsedTime();
@@ -41,18 +42,11 @@ public class Turret {
     private enum TurretState {
         LOCALIZING,
         AIMING,
-        UNWINDING,
-        MANUAL
+        UNWINDING
     }
     private TurretState turretState = TurretState.LOCALIZING;
     private boolean limitWasHit = false;
     //encoder resolution, ADJUST
-    // One revolution of the servo gear / encoder shaft
-    private static final double ENCODER_TICKS_PER_SERVO_REV = 8192.0;
-
-    // One revolution of the turret
-    private static final double TURRET_TICKS_PER_REV = ENCODER_TICKS_PER_SERVO_REV * 2.0; // 16384
-
     public Turret (RobotHardware robot) {
         this.robot = robot;
         turretServo1 = robot.turretServo1;
@@ -71,17 +65,24 @@ public class Turret {
     private void rotateTo(int targetTurretHeading, double deltaTime) {
         int transformedTargetPosition = targetTurretHeading;
         double tickError = transformedTargetPosition - currPos;
-        double headingError = goalHeading - ShooterConfig.currentRobotHeading;
         double Pterm = kP * tickError;
         double Dterm = 0;
-        double Fterm = kF * headingError;
+        double Fterm = -kF * ShooterConfig.currentRobotAngularVel;
         if (deltaTime > 0) {
             Dterm = kD * (tickError - lastError) / deltaTime;
         }
         if (Math.abs(tickError) < RobotConfig.TURRET_TICK_TOLERANCE) {
-            power = 0;
+            if (turretState == TurretState.UNWINDING) {
+                power = 0.0;
+            } else {
+                power = Range.clip(Fterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
+            }
         } else {
-            power = Range.clip(Pterm + Dterm + Fterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
+            if (turretState == TurretState.UNWINDING) {
+                power = Range.clip(Pterm + Dterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
+            } else {
+                power = Range.clip(Pterm + Dterm + Fterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
+            }
         }
         if (turretState != TurretState.UNWINDING) {
 
@@ -102,32 +103,11 @@ public class Turret {
         lastError = tickError;
     }
 
-    private void rotateTo(double currPower, double deltaTime) {
-        if (turretState != TurretState.UNWINDING) {
-
-            if (currPower > 0 && currPos >= RobotConfig.MAX_TURRET_TICKS - RobotConfig.TURRET_LIMIT_TICK_TOLERANCE) {
-                emergencyUnWind(deltaTime);
-                return;
-            } else if (currPower < 0 && currPos <= RobotConfig.MIN_TURRET_TICKS + RobotConfig.TURRET_LIMIT_TICK_TOLERANCE) {
-                emergencyUnWind(deltaTime);
-                return;
-            }
-        }
-        if ((currPower > 0 && currPos >= RobotConfig.MAX_TURRET_TICKS - RobotConfig.TURRET_LIMIT_TICK_TOLERANCE)
-                || (currPower < 0 && currPos <= RobotConfig.MIN_TURRET_TICKS + RobotConfig.TURRET_LIMIT_TICK_TOLERANCE)) {
-            currPower = 0;
-        }
-        robot.turretServo1.setPower(Range.clip(currPower, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER));
-        robot.turretServo2.setPower(Range.clip(currPower, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER));
-        lastError = 0;
-    }
-
 
     public void localizeTurret() {
         //use the Cow Path Problem algorithm to find the hall effect zero point
         if (!hallEffectSensor.isPressed()) {
-
-            if (startTicks + localizeDx > RobotConfig.MAX_TURRET_TICKS || startTicks - localizeDx < RobotConfig.MIN_TURRET_TICKS) {
+            if (localizeDx > RobotConfig.MAX_TURRET_TICKS || -localizeDx < RobotConfig.MIN_TURRET_TICKS) {
                 localizeState = LocalizeState.UNDEFINED;
             }
             switch(localizeState) {
@@ -163,12 +143,6 @@ public class Turret {
             turretState = TurretState.AIMING;
         }
     }
-    public void lolcalizeTurret() {
-        turretServo1.setPower(0.0);
-        turretServo2.setPower(0.0);
-        zeroOffset = turretEncoder.getCurrentPosition();
-        turretState = TurretState.AIMING;
-    }
 
     public void updateTurret() {
         double deltaTime = timer.seconds();
@@ -178,51 +152,13 @@ public class Turret {
         timer.reset();
 
         if (turretState == TurretState.LOCALIZING) {
-            lolcalizeTurret();
+            localizeTurret();
             return;
         }
-        if (turretState != TurretState.UNWINDING && turretState != TurretState.MANUAL) {
+        if (turretState != TurretState.UNWINDING) {
             aim(deltaTime);
-        } else if (turretState == TurretState.UNWINDING) {
-            continueUnWind(deltaTime);
-        }
-    }
-
-    public void updateTurret(double targetPower) {
-        double deltaTime = timer.seconds();
-        goalHeading = Math.toDegrees(Math.atan2(ShooterConfig.elementVelocity[1], ShooterConfig.elementVelocity[0]));
-        rawPos = robot.turretEncoder.getCurrentPosition();
-        currPos = rawPos - zeroOffset;
-        lastError = 0;
-        timer.reset();
-        if (turretState == TurretState.LOCALIZING) {
-            lolcalizeTurret();
-            return;
-        }
-        if (turretState != TurretState.UNWINDING && turretState != TurretState.MANUAL) {
-            aim(deltaTime);
-        } else if (turretState == TurretState.UNWINDING) {
-            continueUnWind(deltaTime);
         } else {
-            rotateTo(targetPower, deltaTime);
-        }
-    }
-
-    public void setModeManual() {
-        if (turretState != TurretState.LOCALIZING && turretState != TurretState.UNWINDING) {
-            turretState = TurretState.MANUAL;
-        }
-    }
-
-    public void setModeAutomatic() {
-        if (turretState != TurretState.LOCALIZING && turretState != TurretState.UNWINDING) {
-            turretState = TurretState.AIMING;
-        }
-    }
-
-    public void manualRezero() {
-        if (turretState == TurretState.MANUAL) {
-            zeroOffset = robot.turretEncoder.getCurrentPosition();
+            continueUnWind(deltaTime);
         }
     }
 
@@ -230,7 +166,6 @@ public class Turret {
         turretServo1.setPower(0.0);
         turretServo2.setPower(0.0);
     }
-
 
     public void restartTimer() {
         timer.reset();
@@ -250,11 +185,8 @@ public class Turret {
         } else {
             continuousTargetHeading += Math.IEEEremainder(targetTurretHeading - continuousTargetHeading, 360.0);
         }
-        int targetPos = (int) Math.round(continuousTargetHeading / 360.0 * TURRET_TICKS_PER_REV);
+        int targetPos = (int) Math.round(continuousTargetHeading / 360.0 * RobotConfig.TURRET_TICKS_PER_REV);
         return targetPos;
-    }
-    private double[] vectorSubtraction(double[] a, double[] b) {
-        return new double[] {a[0] - b[0], a[1] - b[1]};
     }
 
     private void emergencyUnWind(double deltaTime) {
@@ -268,7 +200,7 @@ public class Turret {
             return;
         }
         unwindTarget = target;
-        continuousTargetHeading += (unwindTarget - transformedTargetPosition) / TURRET_TICKS_PER_REV * 360.0;
+        continuousTargetHeading += (unwindTarget - transformedTargetPosition) / RobotConfig.TURRET_TICKS_PER_REV * 360.0;
         activeTargetTicks = unwindTarget;
         turretState = TurretState.UNWINDING;
         rotateTo(unwindTarget, deltaTime);
@@ -279,14 +211,14 @@ public class Turret {
         double tick = (double) tickINT;
         if (tick < RobotConfig.MIN_TURRET_TICKS + RobotConfig.TURRET_LIMIT_TICK_TOLERANCE) {
             for (int i = 0; i < 10; ++i) {
-                tick += TURRET_TICKS_PER_REV;
+                tick += RobotConfig.TURRET_TICKS_PER_REV;
                 if (isValid(tick)) {
                     return (int) tick;
                 }
             }
         } else {
             for (int i = 0; i < 10; ++i) {
-                tick -= TURRET_TICKS_PER_REV;
+                tick -= RobotConfig.TURRET_TICKS_PER_REV;
                 if (isValid(tick)) {
                     return (int) tick;
                 }
@@ -307,11 +239,19 @@ public class Turret {
             activeTargetTicks = Double.NaN;
         }
     }
-    
+
     public boolean goodTurretConfig() {
         return turretState == TurretState.AIMING
                 && Math.abs(currPos - activeTargetTicks)
                 < RobotConfig.TURRET_TICK_TOLERANCE;
+    }
+
+    public double getCurrPos() {
+        return currPos;
+    }
+
+    public double getActiveTargetTicks() {
+        return activeTargetTicks;
     }
 
 }

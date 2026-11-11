@@ -142,8 +142,8 @@ public class Launcher {
         currVel1 = robot.launchMotor1.getVelocity();
         this.targetVel = targetVel;
         String next = q.peek();
-        setHoodRetraction(next);
-        setHoodAngle(next);
+        //setHoodRetraction(next);
+        //setHoodAngle(next);
         setVelocityPF();
     }
     //testing method, no storage
@@ -202,10 +202,10 @@ public class Launcher {
     }
 
     public void setHoodAngle(String next) {
-        if (next.equals("POLLEN")) {
-            hoodAnglePos = RobotConfig.HOOD_POLLEN_ANGLE_POS;
-        } else if (next.equals("NECTAR")) {
+        if (next.equals("NECTAR")) {
             hoodAnglePos = RobotConfig.HOOD_NECTAR_ANGLE_POS;
+        } else {
+            hoodAnglePos = RobotConfig.HOOD_POLLEN_ANGLE_POS;
         }
         setHoodAngle();
     }

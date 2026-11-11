@@ -4,15 +4,16 @@ import org.firstinspires.ftc.teamcode.robot.helperClasses.InterpLUT;
 
 public class ShooterConfig {
     public static double currentRobotHeading;
+    public static double currentRobotAngularVel;
     public static double[] elementVelocity = {0, 1200, 0.9, 0.95}; //[double x, double y, double hoodPollenAngle, double hoodNectarAngle]
     public static double[] distance = {
-        0, 20, 40, 60, 70
+        0, 20, 47, 66, 70
     };
     public static double[] apriltagTa = {
         0, 0.2, 0.4, 0.6, 0.7 //PLACEHOLDER
     };
     public static double[] velocity = {
-        1200, 1200, 1600, 1630, 1650
+        1200, 1200, 1550, 1600, 1650
     };
     public static double[] pollenHoodAngle = {
         0.9, 0.85, 0.8, 0.75, 0.73
@@ -24,7 +25,7 @@ public class ShooterConfig {
     private static final InterpLUT apriltagTaToVel = new InterpLUT(apriltagTa, velocity);
     private static final InterpLUT distToPollenAngle = new InterpLUT(distance, pollenHoodAngle);
     private static final InterpLUT distToNectarAngle = new InterpLUT(distance, nectarHoodAngle);
-    public void calculateShootingConfig(double averageTa, double[] dist, double[] robotTranslationalVelocity, double targetLLHeading, double currRobotHeading) {
+    public void calculateShootingConfig(double averageTa, double[] dist, double[] robotTranslationalVelocity, double targetLLHeading, double currRobotHeading, double robotAngularVelocity) {
         //use the InterpLUT class to get the shooter velocity from averageTa and dist, then AVERAGE the two.
         double distance = Math.hypot(dist[0], dist[1]);
         double[] dirc;
@@ -43,6 +44,7 @@ public class ShooterConfig {
         */
 
         currentRobotHeading = currRobotHeading;
+        currentRobotAngularVel = robotAngularVelocity;
 
         //then do vector math for x and y
         //update the elementVelocity list
