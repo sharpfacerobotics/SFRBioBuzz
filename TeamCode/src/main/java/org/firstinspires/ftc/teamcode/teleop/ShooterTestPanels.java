@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.robot.Trigger;
 
 import java.util.ArrayDeque;
 import java.util.Queue;
-
+@Configurable
 @TeleOp(name="ShooterTestPanels", group="OpMode")
 
 public class ShooterTestPanels extends OpMode {
@@ -30,7 +30,7 @@ public class ShooterTestPanels extends OpMode {
     private RobotHardware robot = new RobotHardware();
     private final Queue<String> testQueue = new ArrayDeque<>();
     public static String selectedElement = "POLLEN";
-    private PureLauncherTesting launcher;
+    private Launcher launcher;
     private Intake intake;
     private Trigger trigger;
     private Drivetrain drivetrain;
@@ -40,8 +40,11 @@ public class ShooterTestPanels extends OpMode {
 
     @Override
     public void init() {
-        robot.init(hardwareMap);
-        launcher = new PureLauncherTesting(robot);
+        robot.initDrivetrain(hardwareMap);
+        robot.initIntakeTransferTrigger(hardwareMap);
+        robot.initLaunchMotor(hardwareMap);
+
+        launcher = new Launcher(robot);
         drivetrain = new Drivetrain(robot);
         intake = new Intake(robot);
         trigger = new Trigger(robot);
@@ -62,8 +65,6 @@ public class ShooterTestPanels extends OpMode {
             trigger.runTrigger(0.0);
         }
         launcher.setLauncher(velocity);
-        launcher.setHoodRetraction(selectedElement);
-        launcher.setHoodAngle(selectedElement);
         panelsTelemetry.addData("Loop Time (ms)", loopTimeMs);
         panelsTelemetry.addData("Target Velocity", velocity);
 

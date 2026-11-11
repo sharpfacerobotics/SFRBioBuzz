@@ -156,13 +156,14 @@ public class Launcher {
         //setHoodRetraction(next);
         //setHoodAngle(next);
         setVelocityPF();
+        //setVelocityBang();
     }
 
     private void setVelocityPF() {
         double pow1;
         if (flywheelState == FlywheelState.IDLE) {
             pow1 = RobotConfig.LAUNCH_PF_F * BASE_FLYWHEEL_RVEL + RobotConfig.LAUNCH_PF_P * (BASE_FLYWHEEL_RVEL - currVel1);
-        } else if (flywheelState == FlywheelState.PF_CONTROLLED){
+        } else if (flywheelState == FlywheelState.PF_CONTROLLED) {
             pow1 = RobotConfig.LAUNCH_PF_F * targetVel + RobotConfig.LAUNCH_PF_P * (targetVel - currVel1);
         } else if (flywheelState == FlywheelState.NO_TOLERANCE || flywheelState == FlywheelState.LINGERING_STRICT) {
             pow1 = RobotConfig.LAUNCH_PF_F * targetVel + 0.5 * Math.max((targetVel - currVel1), 0);
@@ -171,6 +172,16 @@ public class Launcher {
         }
         if (Double.isFinite(currVoltage) && currVoltage > 8.0) {
             pow1 *= RobotConfig.LAUNCH_NOMINAL_VOLTAGE / currVoltage;
+        }
+        robot.launchMotor1.setPower(Range.clip(pow1, 0, 1));
+    }
+
+    private void setVelocityBang() {
+        double pow1;
+        if (currVel1 < targetVel) {
+            pow1 = 1.0;
+        } else {
+            pow1 = 0.0;
         }
         robot.launchMotor1.setPower(Range.clip(pow1, 0, 1));
     }

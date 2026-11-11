@@ -29,7 +29,9 @@ public class FlywheelPFTuningPanels extends OpMode {
 
     @Override
     public void init() {
-        robot.init(hardwareMap);
+        robot.initDrivetrain(hardwareMap);
+        robot.initIntakeTransferTrigger(hardwareMap);
+        robot.initLaunchMotor(hardwareMap);
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
 

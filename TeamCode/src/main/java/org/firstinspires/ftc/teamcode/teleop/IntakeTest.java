@@ -16,17 +16,19 @@ import org.firstinspires.ftc.teamcode.robot.Turret;
 
 import java.util.ArrayDeque;
 import java.util.Queue;
-@TeleOp(name = "CompTeleopBlue", group = "Test")
-public class CompTeleopBlue extends OpMode {
+@TeleOp(name = "IntakeTest", group = "Test")
+public class IntakeTest extends OpMode {
     private RobotHardware robot = new RobotHardware();
     private Intake intake = new Intake(robot);
     private Trigger trigger = new Trigger(robot);
+    private int counter = 0;
 
     @Override
     public void init() {
         telemetry.addData("Status", "Initialized");
-        robot.initIntakeTransferTrigger(hardwareMap );
+        robot.initIntakeTransferTrigger(hardwareMap);
     }
+
     @Override
     public void loop() {
         telemetry.addData("Status", "Running");
@@ -42,6 +44,18 @@ public class CompTeleopBlue extends OpMode {
         } else {
             trigger.runTrigger(0.0);
         }
+        /*
+        if (gamepad2.bWasPressed()) {
+            counter += 1;
+        }
+        if (counter % 2 == 1) {
+            intake.lowerRamp();
+        } else {
+            intake.retractRamp();
+        }
+
+         */
+
     }
     private static double applyDeadband(double value) {
         return Math.abs(value) < RobotConfig.STICK_DEADBAND ? 0.0 : value;

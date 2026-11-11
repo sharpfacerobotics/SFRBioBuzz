@@ -69,13 +69,15 @@ public class Intake {
 
     /** SET. Put the flower ramp down. */
     public void lowerRamp() {
-        robot.flowerRampServo.setPosition(RobotConfig.FLOWER_RAMP_LOWERED);
+        robot.flowerRampServoRight.setPosition(RobotConfig.FLOWER_RAMP_RIGHT_LOWERED_POS);
+        robot.flowerRampServoLeft.setPosition(RobotConfig.FLOWER_RAMP_LEFT_LOWERED_POS);
         rampLowered = true;
     }
 
     /** SET. Bring the flower ramp back up. */
     public void retractRamp() {
-        robot.flowerRampServo.setPosition(RobotConfig.FLOWER_RAMP_RETRACTED);
+        robot.flowerRampServoRight.setPosition(RobotConfig.FLOWER_RAMP_RIGHT_RETRACTED_POS);
+        robot.flowerRampServoLeft.setPosition(RobotConfig.FLOWER_RAMP_LEFT_RETRACTED_POS);
         rampLowered = false;
     }
 
