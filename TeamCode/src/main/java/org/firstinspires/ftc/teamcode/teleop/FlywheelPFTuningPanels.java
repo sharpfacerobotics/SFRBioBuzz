@@ -5,6 +5,7 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -13,9 +14,8 @@ import org.firstinspires.ftc.teamcode.robot.Launcher;
 import org.firstinspires.ftc.teamcode.robot.PureLauncherTesting;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
-
-@TeleOp(name="FlywheelPFTuningPanels", group="OpMode")
 @Configurable
+@TeleOp(name="FlywheelPFTuningPanels", group="OpMode")
 public class FlywheelPFTuningPanels extends OpMode {
     public static double intakePower = 0.0;
     private RobotHardware robot = new RobotHardware();
@@ -29,7 +29,9 @@ public class FlywheelPFTuningPanels extends OpMode {
 
     @Override
     public void init() {
-        robot.init(hardwareMap);
+        robot.initDrivetrain(hardwareMap);
+        robot.initIntakeTransferTrigger(hardwareMap);
+        robot.initLaunchMotor(hardwareMap);
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
 
@@ -59,6 +61,7 @@ public class FlywheelPFTuningPanels extends OpMode {
 
         panelsTelemetry.addData("Target Velocity", velocity);
         panelsTelemetry.addData("Current Velocity", currentVelocity);
+        panelsTelemetry.addData("Commanded Power", PureLauncherTesting.pow1);
         panelsTelemetry.addData("Error", error);
 
         panelsTelemetry.update(telemetry);

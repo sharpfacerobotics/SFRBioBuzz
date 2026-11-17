@@ -35,7 +35,9 @@ public class RobotConfig {
     public static final String INTAKE_MOTOR        = "intake_motor";
     public static final String TRIGGER_MOTOR = "trigger_motor";
     public static final String GATE_SERVO = "gate_servo";
-    public static final String FLOWER_RAMP_SERVO   = "flower_ramp_servo";
+    public static final String FLOWER_RAMP_SERVO_LEFT = "flower_ramp_servo_left";
+    public static final String FLOWER_RAMP_SERVO_RIGHT = "flower_ramp_servo_right";
+
     public static final String INTAKE_COLOR_SENSOR = "intake_color";
     public static final String INTAKE_MOUTH_BEAM_LOW  = "intake_mouth_beam_low";
     public static final String INTAKE_MOUTH_BEAM_HIGH = "intake_mouth_beam_high";
@@ -59,6 +61,11 @@ public class RobotConfig {
     // Intake
     public static final double INTAKE_IN_POWER = 1.0;
     public static final double INTAKE_OUT_POWER = -1.0;
+    public static final double FLOWER_RAMP_LEFT_LOWERED_POS = 0.34;
+    public static final double FLOWER_RAMP_LEFT_RETRACTED_POS = 0.388;
+    public static final double FLOWER_RAMP_RIGHT_LOWERED_POS = 0.57;
+    public static final double FLOWER_RAMP_RIGHT_RETRACTED_POS = 0.51;
+
     public static double INTAKE_POWER         = 0.8;
     public static double OUTTAKE_POWER        = -0.6;
     public static double INTAKE_SLOW_POWER    = 0.4;

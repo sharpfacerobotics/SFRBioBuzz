@@ -1,24 +1,16 @@
 package org.firstinspires.ftc.teamcode.robot;
 
-import android.graphics.RenderNode;
-
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DigitalChannel;
-import com.qualcomm.robotcore.hardware.IMU;
-import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.DigitalChannel;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.TouchSensor;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
-
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 
 public class RobotHardware {
 
@@ -51,13 +43,14 @@ public class RobotHardware {
     public DcMotor   frontRightMotor  = null;
     public DcMotor   backLeftMotor    = null;
     public DcMotor   backRightMotor   = null;
-    public Servo flowerRampServo;
+    public Servo flowerRampServoLeft;
+    public Servo flowerRampServoRight;
+
     public GoBildaPinpointDriver pinpoint;
     //public Storage storage;
     //public IMU imu;
 
     public void init(HardwareMap hardwareMap) {
-        voltageSensor = hardwareMap.voltageSensor.iterator().next();
         // --- Hardware Map ---
 
         /*
@@ -70,7 +63,8 @@ public class RobotHardware {
         initDrivetrain(hardwareMap);
         initLaunchMotor(hardwareMap);
         initIntakeTransferTrigger(hardwareMap);
-        initHood(hardwareMap);
+        initFlowerRamp(hardwareMap);
+        //initHood(hardwareMap);
         //initTurret(hardwareMap);
     }
 
@@ -84,19 +78,24 @@ public class RobotHardware {
         backLeftMotor   = hardwareMap.get(DcMotor.class, RobotConfig.BACK_LEFT_MOTOR_NAME);
         frontRightMotor = hardwareMap.get(DcMotor.class, RobotConfig.FRONT_RIGHT_MOTOR_NAME);
         backRightMotor  = hardwareMap.get(DcMotor.class, RobotConfig.BACK_RIGHT_MOTOR_NAME);
-        intakeMotor     = hardwareMap.get(DcMotor.class, "intake_motor");
         pinpoint        = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
         // --- Directions ---
-        frontLeftMotor.setDirection(DcMotor.Direction.FORWARD);
-        backLeftMotor.setDirection(DcMotor.Direction.FORWARD);
-        frontRightMotor.setDirection(DcMotor.Direction.REVERSE);
-        backRightMotor.setDirection(DcMotor.Direction.REVERSE);
+        frontLeftMotor.setDirection(DcMotor.Direction.REVERSE);
+        backLeftMotor.setDirection(DcMotor.Direction.REVERSE);
+        frontRightMotor.setDirection(DcMotor.Direction.FORWARD);
+        backRightMotor.setDirection(DcMotor.Direction.FORWARD);
+    }
+
+    public void initFlowerRamp(HardwareMap hardwareMap) {
+        flowerRampServoLeft = hardwareMap.get(Servo.class, RobotConfig.FLOWER_RAMP_SERVO_LEFT);
+        flowerRampServoRight = hardwareMap.get(Servo.class, RobotConfig.FLOWER_RAMP_SERVO_RIGHT);
     }
 
     public void initLaunchMotor(HardwareMap hardwareMap) {
+        voltageSensor = hardwareMap.voltageSensor.iterator().next();
         launchMotor1     = hardwareMap.get(DcMotorEx.class, "launch_motor");
         launchMotor1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        launchMotor1.setDirection(DcMotorEx.Direction.REVERSE);
+        launchMotor1.setDirection(DcMotorEx.Direction.FORWARD);
         launchMotor1.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
     }
     public void initIntakeTransferTrigger(HardwareMap hardwareMap) {
