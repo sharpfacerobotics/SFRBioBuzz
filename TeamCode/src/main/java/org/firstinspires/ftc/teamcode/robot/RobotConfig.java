@@ -106,21 +106,21 @@ public class RobotConfig {
 
     // Turret
     public static final double TURRET_POWER = 0.5;
-    public static final double TURRET_TICK_TOLERANCE = 2;
+    public static final double TURRET_TICK_TOLERANCE = 80;
     public static final double TURRET_HEADING_TOLERANCE = 0.05;
     public static final double TURRET_LIMIT_TICK_TOLERANCE = 10;
-    public static final double MAX_TURRET_POWER = 0.9;
-    public static final double MAX_TURRET_TICKS = 5000;
-    public static final double MIN_TURRET_TICKS = -5000;
-    private static final double ENCODER_TICKS_PER_SERVO_REV = 8192.0;
+    public static final double MAX_TURRET_POWER = 0.99;
+    public static final double MAX_TURRET_TICKS = 5025;
+    public static final double MIN_TURRET_TICKS = -5146;
+    private static final double ENCODER_TICKS_PER_SERVO_REV = 3749.074;
     public static final double TURRET_GEAR_TEETH = 108;
     public static final double SERVO_GEAR_TEETH = 40; //40 ish
     public static final double TURRET_TICKS_PER_REV = ENCODER_TICKS_PER_SERVO_REV * TURRET_GEAR_TEETH / SERVO_GEAR_TEETH; // 16384
 
 
     // Launcher
-    public static double LAUNCH_PF_P = 0.0123;
-    public static double LAUNCH_PF_F = 0.00047;
+    public static double LAUNCH_PF_P = 0.0023;
+    public static double LAUNCH_PF_F = 0.00087;
     public static double LAUNCH_NOMINAL_VOLTAGE = 12.5;
     public static final DcMotor.ZeroPowerBehavior LAUNCH_ZERO_POWER_BEHAVIOR = DcMotor.ZeroPowerBehavior.FLOAT;
     public static final double MIN_DISTANCE = 50.0;

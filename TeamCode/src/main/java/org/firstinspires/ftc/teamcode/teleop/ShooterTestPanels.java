@@ -1,21 +1,16 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
-import android.service.autofill.LuhnChecksumValidator;
-
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.configurables.PanelsConfigurables;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
 
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.robot.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.Intake;
 import org.firstinspires.ftc.teamcode.robot.Launcher;
-import org.firstinspires.ftc.teamcode.robot.PureLauncherTesting;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
 
@@ -44,7 +39,7 @@ public class ShooterTestPanels extends OpMode {
         robot.initIntakeTransferTrigger(hardwareMap);
         robot.initLaunchMotor(hardwareMap);
 
-        launcher = new Launcher(robot);
+        launcher = new Launcher(robot.launchMotor1, robot);
         drivetrain = new Drivetrain(robot);
         intake = new Intake(robot);
         trigger = new Trigger(robot);

@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.pedro.procedures;
 
+import static org.firstinspires.ftc.teamcode.teleop.RobotTestTeleOp.applyDeadband;
+
 import com.pedropathing.math.Pose;
 import com.pedropathing.revhub.localizers.PinpointConfig;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
@@ -8,6 +10,9 @@ import com.pedropathing.tuning.autotune.Procedure;
 import com.pedropathing.tuning.autotune.TuningOpMode;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.teamcode.robot.Drivetrain;
+import org.firstinspires.ftc.teamcode.robot.RobotHardware;
+
 
 import java.util.*;
 
@@ -187,6 +192,8 @@ class PinpointStrafeDirection extends TuningOpMode<Boolean> {
 }
 
 class PinpointOffsets extends TuningOpMode<List<Double>> {
+    private RobotHardware robot = new RobotHardware();
+    private Drivetrain drivetrain = new Drivetrain(robot);
     String name;
     PinpointTuner.PodType podType;
     OptionalDouble customPodScalar =  OptionalDouble.empty();
@@ -209,6 +216,7 @@ class PinpointOffsets extends TuningOpMode<List<Double>> {
 
     @Override
     protected List<Double> runTuningOpMode() {
+        robot.initDrivetrain(hardwareMap);
         PinpointConfig config = new PinpointConfig(c -> {
             c.name.set(name);
             c.xPodDirection.set(forwardPodReversed ? GoBildaPinpointDriver.EncoderDirection.REVERSED : GoBildaPinpointDriver.EncoderDirection.FORWARD);
@@ -240,6 +248,15 @@ class PinpointOffsets extends TuningOpMode<List<Double>> {
         while (!isStopRequested()) {
             previous = localizer.pose();
             localizer.update();
+            double axial = Math.signum(-gamepad1.left_stick_y) * applyDeadband(-gamepad1.left_stick_y) * applyDeadband(-gamepad1.left_stick_y);
+            double lateral = Math.signum(gamepad1.left_stick_x) * applyDeadband(gamepad1.left_stick_x) * applyDeadband(gamepad1.left_stick_x);
+            double yaw = Math.signum(gamepad1.right_stick_x) * applyDeadband(gamepad1.right_stick_x) * applyDeadband(gamepad1.right_stick_x);
+
+            drivetrain.drive(axial, lateral, yaw);
+            telemetry.addData("Status", "Running");
+            telemetry.addData("axial", axial);
+            telemetry.addData("lateral", lateral);
+            telemetry.addData("yaw", yaw);
 
             telemetry.addData("heading", localizer.pose().heading());
             telemetry.addData("pose", localizer.pose());
