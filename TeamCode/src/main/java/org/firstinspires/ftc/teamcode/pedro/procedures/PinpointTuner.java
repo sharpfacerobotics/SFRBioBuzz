@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.pedro.procedures;
 
-import static org.firstinspires.ftc.teamcode.teleop.RobotTestTeleOp.applyDeadband;
-
 import com.pedropathing.math.Pose;
 import com.pedropathing.revhub.localizers.PinpointConfig;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
@@ -10,9 +8,6 @@ import com.pedropathing.tuning.autotune.Procedure;
 import com.pedropathing.tuning.autotune.TuningOpMode;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.teamcode.robot.Drivetrain;
-import org.firstinspires.ftc.teamcode.robot.RobotHardware;
-
 
 import java.util.*;
 
@@ -89,7 +84,7 @@ class PinpointCustomPodScalar extends TuningOpMode<Double> {
     }
 
     @Override
-    protected Double runTuningOpMode() {
+    protected Double runTuningOpMode() throws InterruptedException {
         PinpointConfig config = new PinpointConfig(c -> {
             c.name.set(name);
             c.ticksPerUnit.set(OptionalDouble.of(1.0));
@@ -100,7 +95,10 @@ class PinpointCustomPodScalar extends TuningOpMode<Double> {
         });
         PinpointLocalizer localizer = new PinpointLocalizer(hardwareMap, config);
         localizer.setPose(new Pose(0, 0));
+        Thread.sleep(1000);
         waitForStart();
+        localizer.setPose(Pose.zero());
+        localizer.update();
         while (!isStopRequested()) {
             localizer.update();
         }
@@ -124,7 +122,7 @@ class PinpointForwardDirection extends TuningOpMode<Boolean> {
     }
 
     @Override
-    protected Boolean runTuningOpMode() {
+    protected Boolean runTuningOpMode() throws InterruptedException {
         PinpointConfig config = new PinpointConfig(c -> {
             c.name.set(name);
             c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
@@ -140,13 +138,22 @@ class PinpointForwardDirection extends TuningOpMode<Boolean> {
         });
         PinpointLocalizer localizer = new PinpointLocalizer(hardwareMap, config);
         localizer.setPose(new Pose(0, 0));
+        Thread.sleep(1000);
         waitForStart();
+        localizer.setPose(Pose.zero());
+        localizer.update();
 
+        // Keep the last reading taken before Stop. After Stop the Pinpoint reports a reset
+        // pose (x = 0), so reading it afterwards always returns false (not reversed).
+        double x = 0;
         while (!isStopRequested()) {
             localizer.update();
+            if (!isStopRequested()) {
+                x = localizer.pose().x();
+            }
         }
 
-        return localizer.pose().x() < 0;
+        return x < 0;
     }
 }
 
@@ -166,7 +173,7 @@ class PinpointStrafeDirection extends TuningOpMode<Boolean> {
     }
 
     @Override
-    protected Boolean runTuningOpMode() {
+    protected Boolean runTuningOpMode() throws InterruptedException {
         PinpointConfig config = new PinpointConfig(c -> {
             c.name.set(name);
             c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
@@ -182,18 +189,25 @@ class PinpointStrafeDirection extends TuningOpMode<Boolean> {
         });
         PinpointLocalizer localizer = new PinpointLocalizer(hardwareMap, config);
         localizer.setPose(new Pose(0, 0));
+        Thread.sleep(1000);
         waitForStart();
+        localizer.setPose(Pose.zero());
+        localizer.update();
+        // Keep the last reading taken before Stop. After Stop the Pinpoint reports a reset
+        // pose (y = 0), so reading it afterwards always returns false (not reversed).
+        double y = 0;
         while (!isStopRequested()) {
             localizer.update();
+            if (!isStopRequested()) {
+                y = localizer.pose().y();
+            }
         }
 
-        return localizer.pose().y() < 0;
+        return y < 0;
     }
 }
 
 class PinpointOffsets extends TuningOpMode<List<Double>> {
-    private RobotHardware robot = new RobotHardware();
-    private Drivetrain drivetrain = new Drivetrain(robot);
     String name;
     PinpointTuner.PodType podType;
     OptionalDouble customPodScalar =  OptionalDouble.empty();
@@ -215,8 +229,7 @@ class PinpointOffsets extends TuningOpMode<List<Double>> {
     }
 
     @Override
-    protected List<Double> runTuningOpMode() {
-        robot.initDrivetrain(hardwareMap);
+    protected List<Double> runTuningOpMode() throws InterruptedException {
         PinpointConfig config = new PinpointConfig(c -> {
             c.name.set(name);
             c.xPodDirection.set(forwardPodReversed ? GoBildaPinpointDriver.EncoderDirection.REVERSED : GoBildaPinpointDriver.EncoderDirection.FORWARD);
@@ -241,22 +254,16 @@ class PinpointOffsets extends TuningOpMode<List<Double>> {
         localizer.update();
 
 
+        Thread.sleep(1000);
         waitForStart();
+        localizer.setPose(Pose.zero());
+        localizer.update();
 
         localizer.setPose(Pose.zero());
 
         while (!isStopRequested()) {
             previous = localizer.pose();
             localizer.update();
-            double axial = Math.signum(-gamepad1.left_stick_y) * applyDeadband(-gamepad1.left_stick_y) * applyDeadband(-gamepad1.left_stick_y);
-            double lateral = Math.signum(gamepad1.left_stick_x) * applyDeadband(gamepad1.left_stick_x) * applyDeadband(gamepad1.left_stick_x);
-            double yaw = Math.signum(gamepad1.right_stick_x) * applyDeadband(gamepad1.right_stick_x) * applyDeadband(gamepad1.right_stick_x);
-
-            drivetrain.drive(axial, lateral, yaw);
-            telemetry.addData("Status", "Running");
-            telemetry.addData("axial", axial);
-            telemetry.addData("lateral", lateral);
-            telemetry.addData("yaw", yaw);
 
             telemetry.addData("heading", localizer.pose().heading());
             telemetry.addData("pose", localizer.pose());
