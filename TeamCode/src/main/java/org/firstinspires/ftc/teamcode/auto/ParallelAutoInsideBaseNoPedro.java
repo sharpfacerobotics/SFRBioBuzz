@@ -5,11 +5,8 @@ import com.pedropathing.math.Pose; // only used as a plain x/y/heading holder fo
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
-import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -21,18 +18,11 @@ import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
+import org.firstinspires.ftc.teamcode.robot.Turret;
 
-/**
- * ParallelAutoInsideBaseNoPedro: shoot preload, drive up the middle, hook, back into the corner, shoot.
- * No Pedro follower: Pinpoint gives field pose; we steer toward a point a few inches ahead on each
- * path and P-control heading. Same field coordinates as the Pedro visualizer (inches, degrees,
- * 0 = facing +x, CCW positive). The intake is the FRONT of the robot. The flywheel runs the whole
- * auto. AutoTurret (bottom of this file) is a fixed copy of Turret that gets its own hardware.
- */
 @Autonomous(name = "Parallel Auto Inside Base (No Pedro)", group = "Auto")
 public class ParallelAutoInsideBaseNoPedro extends LinearOpMode {
 
-    // ---------------- Route (from the visualizer) ----------------
     private static final double[] START   = {58.6072, 10.1332, 90};
     private static final double[] P1_END  = {59.0813, 113.9791, 90};
     private static final double[] P2_CTRL = {46.3706, 107.4109};
@@ -40,18 +30,10 @@ public class ParallelAutoInsideBaseNoPedro extends LinearOpMode {
     private static final double[] P3_END  = {46.32, 117.503, 87.746};
     private static final double[] P4_END  = {13.1001, 114.4537, 5.2446};
 
-    // ---------------- Shooting ----------------
     private static final String ALLIANCE = "red";
-    private static final String SHOT_TYPE = "POLLEN";   // "POLLEN" or "NECTAR" -> hood preset
     private static final long SHOOT_CYCLE_MS = 5000;    // whole cycle
     private static final long SPINUP_MS = 1000;         // flywheel only, then trigger + intake
 
-    // ---------------- Turret ----------------
-    // Where the turret physically points (deg, relative to robot-forward, CCW+) when the encoder
-    // is zeroed at the start: bearing to the hive minus robot heading. Inside start: hive bearing ~89.4 minus heading 90 = -0.6.
-    private static final double TURRET_START_ANGLE_DEG = -0.6;
-
-    // ---------------- Driving tunables ----------------
     private static final double MAX_POWER = 0.8;
     private static final double MIN_POWER = 0.2;        // must be enough to actually move the robot
     private static final double ACCEL_PER_SEC = 2.5;    // power ramp-up
@@ -66,7 +48,6 @@ public class ParallelAutoInsideBaseNoPedro extends LinearOpMode {
     private static final double LATERAL_SIGN = 1.0;
     private static final double YAW_SIGN = 1.0;
 
-    // ---------------- Pinpoint config (copied from your Pedro Constants.localizerConfig) ----------------
     private static final double POD_X_OFFSET_IN = -5.6380036121278305; // xPodOffset
     private static final double POD_Y_OFFSET_IN = 3.7776977058470718;  // yPodOffset
     private static final GoBildaPinpointDriver.GoBildaOdometryPods POD_TYPE =
@@ -77,13 +58,12 @@ public class ParallelAutoInsideBaseNoPedro extends LinearOpMode {
             GoBildaPinpointDriver.EncoderDirection.REVERSED;
 
 
-    // ---------------- State ----------------
     private RobotHardware robot;
     private Drivetrain drivetrain;
     private Intake intake;
     private Trigger trigger;
     private Launcher launcher;
-    private AutoTurret turret;
+    private Turret turret;
     private ShooterConfig shooterConfig;
     private GoBildaPinpointDriver pinpoint;
 
@@ -97,7 +77,6 @@ public class ParallelAutoInsideBaseNoPedro extends LinearOpMode {
     private static final int TANGENT = 1;         // heading follows the direction of travel
     private static final int REVERSE_TANGENT = 2; // heading is opposite the direction of travel
 
-    /** Quadratic Bezier (a straight line when the control point is the midpoint). */
     private static class Seg {
         final double[] p0, pc, p2;
         final double h0, h1;
@@ -150,7 +129,7 @@ public class ParallelAutoInsideBaseNoPedro extends LinearOpMode {
     public void runOpMode() throws InterruptedException {
         robot = new RobotHardware();
         robot.init(hardwareMap);
-        robot.initHood(hardwareMap);
+        robot.initTurret(hardwareMap);
 
         for (DcMotor m : new DcMotor[]{robot.frontLeftMotor, robot.frontRightMotor,
                 robot.backLeftMotor, robot.backRightMotor}) {
@@ -161,9 +140,7 @@ public class ParallelAutoInsideBaseNoPedro extends LinearOpMode {
         intake = new Intake(robot);
         trigger = new Trigger(robot);
         launcher = new Launcher(robot);
-        turret = new AutoTurret(
-                hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO_NAME_1),
-                hardwareMap.get(DcMotorEx.class, RobotConfig.TURRET_ENCODER));
+        turret = new Turret(robot);
         shooterConfig = new ShooterConfig();
 
         pinpoint = robot.pinpoint;
@@ -202,9 +179,6 @@ public class ParallelAutoInsideBaseNoPedro extends LinearOpMode {
         stopEverything();
     }
 
-    // ------------------------------------------------------------------
-    // Path following
-    // ------------------------------------------------------------------
     private void follow(Seg s, boolean intakeOn) {
         s.t = 0;
         ElapsedTime timer = new ElapsedTime();
@@ -269,13 +243,8 @@ public class ParallelAutoInsideBaseNoPedro extends LinearOpMode {
         intake.updateIntake(false, false, false);
     }
 
-    // ------------------------------------------------------------------
-    // Shoot cycle: flywheel is already running; trigger + intake after the spinup window
-    // ------------------------------------------------------------------
     private void shootCycle() {
         drivetrain.drive(0, 0, 0);
-        launcher.setHoodAngle(SHOT_TYPE);
-        launcher.setHoodRetraction(SHOT_TYPE);
 
         ElapsedTime t = new ElapsedTime();
         while (opModeIsActive() && t.milliseconds() < SHOOT_CYCLE_MS) {
@@ -291,8 +260,6 @@ public class ParallelAutoInsideBaseNoPedro extends LinearOpMode {
         intake.updateIntake(false, false, false);
         trigger.stopFiring();
     }
-
-    /** Keep the flywheel and turret running until the auto period ends. */
     private void holdUntilEnd() {
         while (opModeIsActive()) {
             updateSubsystems();
@@ -301,10 +268,6 @@ public class ParallelAutoInsideBaseNoPedro extends LinearOpMode {
             trigger.stopFiring();
         }
     }
-
-    // ------------------------------------------------------------------
-    // Everything that must run every loop
-    // ------------------------------------------------------------------
     private void updateSubsystems() {
         pinpoint.update();
         Pose2D p = pinpoint.getPosition();
@@ -319,14 +282,12 @@ public class ParallelAutoInsideBaseNoPedro extends LinearOpMode {
             lastTime = now;
             lastHeadingDeg = headingDeg;
         }
-
-        // Vector from robot to nearest hive -> distance/angle -> RPM + hood from your LUTs
         Pose pose = poseFactory.of(x, y, headingDeg);
         double[] toHive = drivetrain.getPedroDistanceToHive(pose, ALLIANCE);
         shooterConfig.calculateShootingConfig(0.0, toHive, new double[]{0, 0}, 0.0,
                 headingDeg, omegaRad);
 
-        turret.update();
+        turret.updateTurret();
 
         if (flywheelOn) {
             double targetVel = Math.hypot(ShooterConfig.elementVelocity[0],
@@ -344,152 +305,5 @@ public class ParallelAutoInsideBaseNoPedro extends LinearOpMode {
 
     private static double wrap(double deg) {
         return Math.IEEEremainder(deg, 360.0);
-    }
-
-    // ------------------------------------------------------------------
-    // Turret (copy of Turret.java with the start-angle fix, hardware passed in)
-    // ------------------------------------------------------------------
-    private static class AutoTurret {
-        private enum State { LOCALIZING, AIMING, UNWINDING }
-
-        private final CRServo servo;
-        private final DcMotorEx encoder;
-
-        private final double kP = 0.0005;
-        private final double unwindKP = 0.005;
-        private final double kD = 0.00002;
-        private final double kF = 0.1;
-        private final double kS = 0.01;
-
-        private State state = State.LOCALIZING;
-        private double zeroOffset = 0;
-        private double currPos = 0;
-        private double lastPos = 0;
-        private double power = 0;
-        private double goalHeading;
-        private double continuousTargetHeading = Double.NaN;
-        private final ElapsedTime timer = new ElapsedTime();
-
-        AutoTurret(CRServo servo, DcMotorEx encoder) {
-            this.servo = servo;
-            this.encoder = encoder;
-        }
-
-        void update() {
-            double deltaTime = timer.seconds();
-            timer.reset();
-            goalHeading = Math.toDegrees(Math.atan2(ShooterConfig.elementVelocity[1],
-                    ShooterConfig.elementVelocity[0]));
-            currPos = encoder.getCurrentPosition() - zeroOffset;
-
-            switch (state) {
-                case LOCALIZING:
-                    zeroOffset = encoder.getCurrentPosition();
-                    currPos = 0;
-                    lastPos = 0;
-                    servo.setPower(0.0);
-                    state = State.AIMING;
-                    break;
-                case AIMING:
-                    aim(deltaTime);
-                    break;
-                case UNWINDING:
-                    unwind(true, deltaTime);
-                    break;
-            }
-            lastPos = currPos;
-        }
-
-        private void aim(double deltaTime) {
-            int target = (int) headingToTicks(goalHeading);
-            double maxSafe = RobotConfig.MAX_TURRET_TICKS - RobotConfig.TURRET_LIMIT_TICK_TOLERANCE;
-
-            if (!isValid(target)) {
-                unwind(target > maxSafe, deltaTime);
-                return;
-            }
-
-            double tickError = target - currPos;
-            double pTerm = kP * tickError;
-            double dTerm = deltaTime > 0 ? -kD * (currPos - lastPos) / deltaTime : 0;
-            double fTerm = -kF * ShooterConfig.currentRobotAngularVel;
-            double sTerm = kS * Math.signum(tickError);
-
-            if (Math.abs(tickError) < RobotConfig.TURRET_TICK_TOLERANCE) {
-                power = Range.clip(fTerm + dTerm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
-            } else {
-                power = Range.clip(pTerm + dTerm + fTerm + sTerm,
-                        -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
-            }
-            if (power > 0 && currPos >= RobotConfig.MAX_TURRET_TICKS - RobotConfig.TURRET_LIMIT_TICK_TOLERANCE) {
-                unwind(true, deltaTime);
-                return;
-            } else if (power < 0 && currPos <= RobotConfig.MIN_TURRET_TICKS + RobotConfig.TURRET_LIMIT_TICK_TOLERANCE) {
-                unwind(false, deltaTime);
-                return;
-            }
-            setSafePower(power);
-        }
-
-        private void unwind(boolean decrease, double deltaTime) {
-            boolean starting = state != State.UNWINDING;
-            double candidateHeading = continuousTargetHeading;
-
-            if (starting) {
-                candidateHeading += decrease ? -360.0 : 360.0;
-            } else {
-                headingToTicks(goalHeading); // refresh the live target on the revolution already chosen
-                candidateHeading = continuousTargetHeading;
-            }
-
-            int unwindTarget = (int) Math.round(
-                    (candidateHeading - TURRET_START_ANGLE_DEG) / 360.0 * RobotConfig.TURRET_TICKS_PER_REV);
-
-            if (!isValid(unwindTarget)) {
-                power = 0;
-                setSafePower(0);
-                return;
-            }
-
-            continuousTargetHeading = candidateHeading;
-            state = State.UNWINDING;
-
-            double tickError = unwindTarget - currPos;
-            double dTerm = deltaTime > 0 ? -kD * (currPos - lastPos) / deltaTime : 0;
-
-            if (Math.abs(tickError) < RobotConfig.TURRET_TICK_TOLERANCE) {
-                power = 0;
-                state = State.AIMING;
-            } else {
-                power = Range.clip(kP * tickError + dTerm + unwindKP * tickError,
-                        -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
-            }
-            setSafePower(power);
-        }
-
-        /** Field heading of the target -> encoder ticks from where the turret started. */
-        private double headingToTicks(double targetHeading) {
-            double turretHeading = targetHeading - ShooterConfig.currentRobotHeading;
-            if (Double.isNaN(continuousTargetHeading)) {
-                continuousTargetHeading = Math.IEEEremainder(turretHeading, 360.0);
-            } else {
-                continuousTargetHeading += Math.IEEEremainder(turretHeading - continuousTargetHeading, 360.0);
-            }
-            return Math.round((continuousTargetHeading - TURRET_START_ANGLE_DEG)
-                    / 360.0 * RobotConfig.TURRET_TICKS_PER_REV);
-        }
-
-        private void setSafePower(double p) {
-            if ((p > 0 && currPos >= RobotConfig.MAX_TURRET_TICKS - RobotConfig.TURRET_LIMIT_TICK_TOLERANCE)
-                    || (p < 0 && currPos <= RobotConfig.MIN_TURRET_TICKS + RobotConfig.TURRET_LIMIT_TICK_TOLERANCE)) {
-                p = 0;
-            }
-            servo.setPower(p);
-        }
-
-        private boolean isValid(double tick) {
-            return tick >= RobotConfig.MIN_TURRET_TICKS + RobotConfig.TURRET_LIMIT_TICK_TOLERANCE
-                    && tick <= RobotConfig.MAX_TURRET_TICKS - RobotConfig.TURRET_LIMIT_TICK_TOLERANCE;
-        }
     }
 }
