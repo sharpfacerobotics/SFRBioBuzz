@@ -19,6 +19,8 @@ public class RobotHardware {
 
     // Sensors
     public DcMotorEx launchMotor1;
+    public DcMotorEx launchMotor2;
+
     public VoltageSensor voltageSensor;
     // Hood: one servo sets how high the ball goes, the other the gap between base and shooter
     public Servo hoodAngleServo;
@@ -32,7 +34,7 @@ public class RobotHardware {
     public TouchSensor turretHallEffect;
     public DcMotor triggerMotor;
     public DigitalChannel preShooterBeamBreak;
-    public Servo turretServo;
+    public CRServo turretServo;
     public CRServo turretServo1;
     public CRServo turretServo2;
     public TouchSensor hallEffectSensor;
@@ -97,6 +99,11 @@ public class RobotHardware {
         launchMotor1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         launchMotor1.setDirection(DcMotorEx.Direction.FORWARD);
         launchMotor1.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+
+        launchMotor2     = hardwareMap.get(DcMotorEx.class, "launch_motor_2");
+        launchMotor2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        launchMotor2.setDirection(DcMotorEx.Direction.REVERSE);
+        launchMotor2.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
     }
     public void initIntakeTransferTrigger(HardwareMap hardwareMap) {
         //flowerRampServo = hardwareMap.get(Servo.class, "flower_ramp_servo");
@@ -116,8 +123,9 @@ public class RobotHardware {
     public void initTurret(HardwareMap hardwareMap) {
         //turretServo1 = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO_NAME_1);
         //turretServo2 = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO_NAME_2);
-        turretServo = hardwareMap.get(Servo.class, RobotConfig.TURRET_SERVO_NAME_1);
-        //turretEncoder = hardwareMap.get(DcMotorEx.class, RobotConfig.TURRET_ENCODER);
+        turretServo = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO_NAME_1);
+        turretServo.setDirection(CRServo.Direction.FORWARD);
+        turretEncoder = hardwareMap.get(DcMotorEx.class, RobotConfig.TRIGGER_MOTOR); // since its plugged into the trigger motor's encoder slot
         //turretHallEffect = hardwareMap.get(TouchSensor.class, RobotConfig.TURRET_HALL);
         //preShooterBeamBreak = hardwareMap.get(DigitalChannel.class, RobotConfig.PRE_SHOOTER_BEAM_BREAK);
         //preShooterBeamBreak.setMode(DigitalChannel.Mode.INPUT);

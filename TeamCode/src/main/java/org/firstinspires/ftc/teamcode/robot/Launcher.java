@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.robot;
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
@@ -9,27 +10,34 @@ import java.util.Queue;
 @Configurable
 public class Launcher {
     private double currVoltage;
+    /*
     private boolean preShooterBeamBreakBroken = false;
     private boolean preShooterBeamBreakWasBroken = false;
     private ElapsedTime preShooterBeamBreakLagTimer = new ElapsedTime();
     private final ElapsedTime hoodMovementTimer = new ElapsedTime();
+    public double hoodRetractionPos;
+    public double hoodAnglePos;
+     */
     private RobotHardware robot;
-    public static double BASE_FLYWHEEL_RVEL = 1200;
+    public static double BASE_FLYWHEEL_RVEL = 1400;
+    public static double kP = 0.0083;
+    public static double kF = 0.0004418;
+    public static double VOLTAGE_COMPENSATION_REDUCTION_FACTOR = 1.5;
     private double targetVel;
     private double currVel1;
-    public static double hoodRetractionPos;
-    public static double hoodAnglePos;
+    public double pow1;
+
+    private DcMotorEx launchMotor;
 
 
     private enum FlywheelState {
         IDLE,
-        PF_CONTROLLED,
-        NO_TOLERANCE,
-        LINGERING_STRICT
+        PF_CONTROLLED
     }
     private FlywheelState flywheelState = FlywheelState.IDLE;
 
-    public Launcher(RobotHardware robot) {
+    public Launcher(DcMotorEx launchMotor, RobotHardware robot) {
+        this.launchMotor = launchMotor;
         this.robot = robot;
     }
     //comp method
@@ -42,11 +50,14 @@ public class Launcher {
 
         targetVel = Math.hypot(vx, vy);
 
-        currVel1 = robot.launchMotor1.getVelocity();
+        currVel1 = launchMotor.getVelocity();
+        /*
         if (next != null) {
             setHoodRetraction(next);
             setHoodAngle(next);
         }
+
+         */
         switch (flywheelState) {
             case IDLE:
                 // if intake beam breaks broken
@@ -66,6 +77,7 @@ public class Launcher {
                     flywheelState = FlywheelState.IDLE;
                 }
                 break;
+            /*
             case NO_TOLERANCE:
                 if (!preShooterBeamBreakBroken && preShooterBeamBreakWasBroken) {
                     flywheelState = FlywheelState.LINGERING_STRICT;
@@ -82,6 +94,8 @@ public class Launcher {
                     }
                 }
                 break;
+
+             */
             default:
                 flywheelState = FlywheelState.PF_CONTROLLED;
         }
@@ -117,6 +131,7 @@ public class Launcher {
                     flywheelState = FlywheelState.IDLE;
                 }
                 break;
+                /*
             case NO_TOLERANCE:
                 if (!preShooterBeamBreakBroken && preShooterBeamBreakWasBroken) {
                     flywheelState = FlywheelState.LINGERING_STRICT;
@@ -133,13 +148,15 @@ public class Launcher {
                     }
                 }
                 break;
+
+                 */
             default:
                 flywheelState = FlywheelState.PF_CONTROLLED;
         }
 
         //preShooterBeamBreakWasBroken = preShooterBeamBreakBroken;
 
-        currVel1 = robot.launchMotor1.getVelocity();
+        currVel1 = launchMotor.getVelocity();
         this.targetVel = targetVel;
         String next = q.peek();
         //setHoodRetraction(next);
@@ -150,7 +167,7 @@ public class Launcher {
     public void setLauncher(double targetVel) {
         currVoltage = robot.voltageSensor.getVoltage();
         flywheelState = FlywheelState.PF_CONTROLLED;
-        currVel1 = robot.launchMotor1.getVelocity();
+        currVel1 = launchMotor.getVelocity();
         this.targetVel = targetVel;
         //String next = q.peek();
         //setHoodRetraction(next);
@@ -160,50 +177,51 @@ public class Launcher {
     }
 
     private void setVelocityPF() {
-        double pow1;
         if (flywheelState == FlywheelState.IDLE) {
             pow1 = RobotConfig.LAUNCH_PF_F * BASE_FLYWHEEL_RVEL + RobotConfig.LAUNCH_PF_P * (BASE_FLYWHEEL_RVEL - currVel1);
         } else if (flywheelState == FlywheelState.PF_CONTROLLED) {
-            pow1 = RobotConfig.LAUNCH_PF_F * targetVel + RobotConfig.LAUNCH_PF_P * (targetVel - currVel1);
-        } else if (flywheelState == FlywheelState.NO_TOLERANCE || flywheelState == FlywheelState.LINGERING_STRICT) {
-            pow1 = RobotConfig.LAUNCH_PF_F * targetVel + 0.5 * Math.max((targetVel - currVel1), 0);
-        } else {
+            pow1 = kF * targetVel + kP * (targetVel - currVel1);
+        }// else if (flywheelState == FlywheelState.NO_TOLERANCE || flywheelState == FlywheelState.LINGERING_STRICT) {
+        //    pow1 = RobotConfig.LAUNCH_PF_F * targetVel + 0.5 * Math.max((targetVel - currVel1), 0);
+        //}
+
+        else {
             pow1 = RobotConfig.LAUNCH_PF_F * targetVel + RobotConfig.LAUNCH_PF_P * (targetVel - currVel1);
         }
         if (Double.isFinite(currVoltage) && currVoltage > 8.0) {
-            pow1 *= RobotConfig.LAUNCH_NOMINAL_VOLTAGE / currVoltage;
+            pow1 *= Math.signum(RobotConfig.LAUNCH_NOMINAL_VOLTAGE / currVoltage - 1)
+                        * Math.pow(Math.abs(RobotConfig.LAUNCH_NOMINAL_VOLTAGE / currVoltage - 1), VOLTAGE_COMPENSATION_REDUCTION_FACTOR) + 1;
         }
-        robot.launchMotor1.setPower(Range.clip(pow1, 0, 1));
+        launchMotor.setPower(Range.clip(pow1, 0, 1));
     }
 
     private void setVelocityBang() {
-        double pow1;
         if (currVel1 < targetVel) {
             pow1 = 1.0;
         } else {
             pow1 = 0.0;
         }
-        robot.launchMotor1.setPower(Range.clip(pow1, 0, 1));
+        launchMotor.setPower(Range.clip(pow1, 0, 1));
     }
 
     public double getCurrVelocity() {
         return currVel1;
     }
     //testing method
-
+    /*
     public void setHoodAngle() {
         if (robot.hoodAngleServo.getPosition() != hoodAnglePos) {
             hoodMovementTimer.reset();
         }
-        robot.hoodAngleServo.setPosition(hoodAnglePos);
+        //robot.hoodAngleServo.setPosition(hoodAnglePos);
     }
     public void setHoodRetraction() {
         if (robot.hoodGapServo1.getPosition() != hoodRetractionPos
                 || robot.hoodGapServo2.getPosition() != hoodRetractionPos) {
             hoodMovementTimer.reset();
         }
-        robot.hoodGapServo1.setPosition(hoodRetractionPos);
-        robot.hoodGapServo2.setPosition(hoodRetractionPos);
+        //robot.hoodGapServo1.setPosition(hoodRetractionPos);
+        //robot.hoodGapServo2.setPosition(hoodRetractionPos);
     }
     public double getHoodAnglePos() {
         return hoodAnglePos;
@@ -230,10 +248,12 @@ public class Launcher {
         setHoodRetraction();
     }
 
+     */
+
     public boolean goodShooterConfig() {
-        boolean hoodRetracted = Math.abs((robot.hoodGapServo1.getPosition() + robot.hoodGapServo2.getPosition()) / 2 - hoodRetractionPos) < RobotConfig.HOOD_RETRACTION_TOLERANCE;
+        //boolean hoodRetracted = Math.abs((robot.hoodGapServo1.getPosition() + robot.hoodGapServo2.getPosition()) / 2 - hoodRetractionPos) < RobotConfig.HOOD_RETRACTION_TOLERANCE;
         boolean flywheelSpunUp = Math.abs(targetVel - currVel1) < RobotConfig.FLYWHEEL_VELOCITY_TOLERANCE;
-        boolean hoodAngleSet = Math.abs(robot.hoodAngleServo.getPosition() - hoodAnglePos) < RobotConfig.HOOD_ANGLE_TOLERANCE;
-        return hoodRetracted && flywheelSpunUp && hoodAngleSet && hoodMovementTimer.seconds() >= RobotConfig.HOOD_MOVEMENT_TIME;
+        //boolean hoodAngleSet = Math.abs(robot.hoodAngleServo.getPosition() - hoodAnglePos) < RobotConfig.HOOD_ANGLE_TOLERANCE;
+        return flywheelSpunUp;
     }
 }

@@ -10,6 +10,8 @@ public class Turret {
     private final RobotHardware robot;
     private final CRServo turretServo;
     private final DcMotorEx turretEncoder;
+    private final TouchSensor hallEffectSensor;
+
 
     public static double kP = 0.0005;
     public static double unwindKP = 0.005;
@@ -19,6 +21,7 @@ public class Turret {
     private double lastPos = 0.0;
     private double power = 0.0;
 
+    private double localizeDx = 10;
     private double zeroOffset = 0;
     private double startTicks;
 
@@ -27,6 +30,17 @@ public class Turret {
     private double activeTargetTicks = Double.NaN;
     private double continuousTargetHeading = Double.NaN;
     private final ElapsedTime timer = new ElapsedTime();
+
+    public void restartTimer() {
+        timer.reset();
+    }
+
+    private enum LocalizeState {
+        NEGATIVE,
+        UNDEFINED,
+        POSITIVE
+    }
+    private LocalizeState localizeState = LocalizeState.NEGATIVE;
     private double goalHeading;
     public enum TurretState {
         LOCALIZING,
@@ -38,6 +52,7 @@ public class Turret {
         this.robot = robot;
         this.turretServo = robot.turretServo;
         this.turretEncoder = robot.turretEncoder;
+        hallEffectSensor = robot.hallEffectSensor;
         startTicks = turretEncoder.getCurrentPosition();
     }
 
@@ -61,6 +76,64 @@ public class Turret {
         }
 
         lastPos = currPos;
+    }
+
+    public void updateTurretVals() {
+        double deltaTime = timer.seconds();
+        goalHeading = Math.toDegrees(Math.atan2(ShooterConfig.elementVelocity[1], ShooterConfig.elementVelocity[0]));
+        rawPos = robot.turretEncoder.getCurrentPosition();
+        currPos = rawPos - zeroOffset;
+        timer.reset();
+
+        switch (turretState) {
+            case LOCALIZING:
+                lolcalizeTurret();
+                break;
+            case AIMING:
+                //aim(deltaTime);
+                break;
+            case UNWINDING:
+                //emergencyUnWind(true, deltaTime); // true doesnt matter here
+                break;
+        }
+
+        lastPos = currPos;
+    }
+
+    public void localizeTurret() {
+        //use the Cow Path Problem algorithm to find the hall effect zero point
+        if (!hallEffectSensor.isPressed()) {
+            if (localizeDx > RobotConfig.MAX_TURRET_TICKS || -localizeDx < RobotConfig.MIN_TURRET_TICKS) {
+                localizeState = LocalizeState.UNDEFINED;
+            }
+            switch(localizeState) {
+                case NEGATIVE:
+                    if (rawPos <= (startTicks - localizeDx)) {
+                        localizeState = LocalizeState.POSITIVE;
+                        localizeDx *= 2;
+                        break;
+                    }
+                    turretServo.setPower(-0.5);
+                    break;
+                case POSITIVE:
+                    if (rawPos >= (startTicks + localizeDx)) {
+                        localizeState = LocalizeState.NEGATIVE;
+                        localizeDx *= 2;
+                        break;
+                    }
+                    turretServo.setPower(0.5);
+                    break;
+                case UNDEFINED:
+                    zeroOffset = startTicks;
+                    turretState = TurretState.AIMING;
+                    turretServo.setPower(0.0);
+                    break;
+            }
+        } else {
+            turretServo.setPower(0.0);
+            zeroOffset = rawPos;
+            turretState = TurretState.AIMING;
+        }
     }
 
     private void lolcalizeTurret() {
@@ -96,13 +169,6 @@ public class Turret {
         } else {
             power = Range.clip(Pterm + Dterm + Fterm + Sterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
         }
-        if (power > 0 && currPos >= RobotConfig.MAX_TURRET_TICKS - RobotConfig.TURRET_LIMIT_TICK_TOLERANCE) {
-            emergencyUnWind(true, deltaTime);
-            return;
-        } else if (power < 0 && currPos <= RobotConfig.MIN_TURRET_TICKS + RobotConfig.TURRET_LIMIT_TICK_TOLERANCE) {
-            emergencyUnWind(false, deltaTime);
-            return;
-        }
 
         setSafePower(power);
     }
@@ -125,6 +191,7 @@ public class Turret {
         if (!isValid(unwindTarget)) {
             power = 0.0;
             activeTargetTicks = Double.NaN;
+            turretState = TurretState.AIMING;
             setSafePower(0.0);
             return;
         }
@@ -209,5 +276,19 @@ public class Turret {
         return turretState == TurretState.AIMING
                 && Math.abs(currPos - activeTargetTicks)
                 < RobotConfig.TURRET_TICK_TOLERANCE;
-    };
+    }
+    public double getCurrPos() {
+        return currPos;
+    }
+
+    public double getActiveTargetTicks() {
+        return activeTargetTicks;
+    }
+
+    public void stopTurret() {
+        robot.turretServo.setPower(0.0);
+    }
+    public TurretState getTurretState() {
+        return turretState;
+    }
 }
