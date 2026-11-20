@@ -1,4 +1,4 @@
-/*package org.firstinspires.ftc.teamcode.robot;
+package org.firstinspires.ftc.teamcode.robot;
 
 import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.telemetry;
 import com.qualcomm.hardware.limelightvision.LLResult;
@@ -12,6 +12,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Position;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import org.firstinspires.ftc.vision.VisionPortal;
+import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -47,29 +48,24 @@ public class HiveVision {
 
         if (result != null && result.isValid()) {
 
-            List<LLResultTypes.FiducialResult> fiducials = result.getFiducialResults();
-
-
             List<AprilTagDetection> currentDetections = aprilTag.getDetections();
 
             for (AprilTagDetection detection : currentDetections) {
+                if (detection instanceof AprilTagSingleDetection) {
+                    AprilTagSingleDetection singleDet = (AprilTagSingleDetection) detection;
+                    int tagId = singleDet.id;
 
-                int tagId = detection.ID;
-
-                if (tagId >= 34 && tagId <= 37) {
-                    telemetry.addData("Target", "(Target " + tagId + ")");
-
-                } else if (tagId >= 38 && tagId <= 41) {
-                    telemetry.addData("Target", "(Target " + tagId + ")");
-
-                } else if (tagId >= 42 && tagId <= 45) {
-                    telemetry.addData("Target", "(Target " + tagId + ")");
-
-                } else if (tagId >= 0 && tagId <= 3) {
-                    telemetry.addData("Target", "(Target " + tagId + ")");
-
-                } else {
-                    telemetry.addData("Target", "(Target " + tagId + ")");
+                    if (tagId >= 34 && tagId <= 37) {
+                        telemetry.addData("Target", "(Target " + tagId + ")");
+                    } else if (tagId >= 38 && tagId <= 41) {
+                        telemetry.addData("Target", "(Target " + tagId + ")");
+                    } else if (tagId >= 42 && tagId <= 45) {
+                        telemetry.addData("Target", "(Target " + tagId + ")");
+                    } else if (tagId >= 0 && tagId <= 3) {
+                        telemetry.addData("Target", "(Target " + tagId + ")");
+                    } else {
+                        telemetry.addData("Target", "(Target " + tagId + ")");
+                    }
                 }
             }
 
@@ -198,4 +194,4 @@ public class HiveVision {
                 latestPose.getOrientation()
         );
     }
-}*/
+}

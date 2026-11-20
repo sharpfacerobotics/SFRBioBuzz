@@ -108,10 +108,11 @@ public class RobotConfig {
     public static final double TURRET_POWER = 0.5;
     public static final double TURRET_TICK_TOLERANCE = 80;
     public static final double TURRET_HEADING_TOLERANCE = 0.05;
-    public static final double TURRET_LIMIT_TICK_TOLERANCE = 10;
+    public static final double TURRET_LIMIT_TICK_TOLERANCE = 10
+            ;
     public static final double MAX_TURRET_POWER = 0.99;
-    public static final double MAX_TURRET_TICKS = 5025;
-    public static final double MIN_TURRET_TICKS = -5146;
+    public static final double MAX_TURRET_TICKS = 5000.0;
+    public static final double MIN_TURRET_TICKS = -5000;
     private static final double ENCODER_TICKS_PER_SERVO_REV = 3749.074;
     public static final double TURRET_GEAR_TEETH = 108;
     public static final double SERVO_GEAR_TEETH = 40; //40 ish
@@ -127,7 +128,7 @@ public class RobotConfig {
     public static final double MAX_DISTANCE = 140.0;
     public static final double MIN_LAUNCH_POWER = 0.7;
     public static final double MAX_LAUNCH_POWER = 0.945;
-    public static final double FLYWHEEL_VELOCITY_TOLERANCE = 20;
+    public static double FLYWHEEL_VELOCITY_TOLERANCE = 10;
 
     // Hood and compression
     public static final double SERVO_MIN_POSITION = 0.0;

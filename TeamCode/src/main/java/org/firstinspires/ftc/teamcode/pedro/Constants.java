@@ -17,13 +17,6 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 
 public class Constants {
-    public static Follower create(HardwareMap h) {
-        return new Follower(
-                new PinpointLocalizer(h, localizerConfig),
-                new Mecanum(h, drivetrainConfig),
-                new Foresight(foresightConfig)
-        );
-    }
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
         c.frontLeftName.set("front_left_motor");
         c.frontRightName.set("front_right_motor");
@@ -45,7 +38,9 @@ public class Constants {
         c.globalDistanceUnit.set(DistanceUnit.INCH);
         c.offsetUnits.set(DistanceUnit.INCH);
     });
-    public static ForesightConfig foresightConfig = new ForesightConfig(c -> {
+
+    public static ForesightConfig foresightConfig = new ForesightConfig(
+            c -> {
                 Controller primaryTranslationalForward = Controller.proportional(0.5504252910511483);
                 Controller secondaryTranslationalForward = Controller.proportional(0.20336743740874805);
                 Controller primaryTranslationalLateral = Controller.proportional(2.8913555391204184);
@@ -57,7 +52,7 @@ public class Constants {
                 c.coast.set(Controller.proportionalFeedforward(0.014150384920484075));
                 c.brake.set(Controller.proportionalFeedforward(0.012027827182411462));
 
-                c.headingFeedback.set(Controller.proportional(7.176197319331346));
+                c.headingFeedback.set(Controller.proportional(7));
                 c.headingBrakeCoefficients.set(Vector2D.cartesian(0.08693245203269707, 0.006040630000110678));
 
                 c.linearBrakeCoefficients.set(Matrix.diag(0.123631623516717, 0.07774378796896798));
@@ -70,6 +65,13 @@ public class Constants {
             }
     );
 
+    public static Follower create(HardwareMap h) {
+        return new Follower(
+                new PinpointLocalizer(h, localizerConfig),
+                new Mecanum(h, drivetrainConfig),
+                new Foresight(foresightConfig)
+        );
+    }
 
 
 }

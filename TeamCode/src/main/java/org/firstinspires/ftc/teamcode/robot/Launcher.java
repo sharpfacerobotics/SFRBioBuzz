@@ -21,13 +21,15 @@ public class Launcher {
     private RobotHardware robot;
     public static double BASE_FLYWHEEL_RVEL = 1400;
     public static double kP = 0.0083;
-    public static double kF = 0.0004418;
-    public static double VOLTAGE_COMPENSATION_REDUCTION_FACTOR = 1.5;
+    public static double kF = 0.0004555;
+    public static double VOLTAGE_COMPENSATION_REDUCTION_FACTOR = 0.98;
     private double targetVel;
     private double currVel1;
     public double pow1;
 
-    private DcMotorEx launchMotor;
+    private DcMotorEx launchMotor1;
+    private DcMotorEx launchMotor2;
+
 
 
     private enum FlywheelState {
@@ -36,9 +38,10 @@ public class Launcher {
     }
     private FlywheelState flywheelState = FlywheelState.IDLE;
 
-    public Launcher(DcMotorEx launchMotor, RobotHardware robot) {
-        this.launchMotor = launchMotor;
+    public Launcher(RobotHardware robot) {
         this.robot = robot;
+        this.launchMotor1 = robot.launchMotor1;
+        this.launchMotor2 = robot.launchMotor2;
     }
     //comp method
 
@@ -50,7 +53,7 @@ public class Launcher {
 
         targetVel = Math.hypot(vx, vy);
 
-        currVel1 = launchMotor.getVelocity();
+        currVel1 = launchMotor1.getVelocity();
         /*
         if (next != null) {
             setHoodRetraction(next);
@@ -156,7 +159,7 @@ public class Launcher {
 
         //preShooterBeamBreakWasBroken = preShooterBeamBreakBroken;
 
-        currVel1 = launchMotor.getVelocity();
+        currVel1 = launchMotor1.getVelocity();
         this.targetVel = targetVel;
         String next = q.peek();
         //setHoodRetraction(next);
@@ -167,7 +170,7 @@ public class Launcher {
     public void setLauncher(double targetVel) {
         currVoltage = robot.voltageSensor.getVoltage();
         flywheelState = FlywheelState.PF_CONTROLLED;
-        currVel1 = launchMotor.getVelocity();
+        currVel1 = launchMotor1.getVelocity();
         this.targetVel = targetVel;
         //String next = q.peek();
         //setHoodRetraction(next);
@@ -192,7 +195,9 @@ public class Launcher {
             pow1 *= Math.signum(RobotConfig.LAUNCH_NOMINAL_VOLTAGE / currVoltage - 1)
                         * Math.pow(Math.abs(RobotConfig.LAUNCH_NOMINAL_VOLTAGE / currVoltage - 1), VOLTAGE_COMPENSATION_REDUCTION_FACTOR) + 1;
         }
-        launchMotor.setPower(Range.clip(pow1, 0, 1));
+        launchMotor1.setPower(Range.clip(pow1, 0, 1));
+        launchMotor2.setPower(Range.clip(pow1, 0, 1));
+
     }
 
     private void setVelocityBang() {
@@ -201,7 +206,9 @@ public class Launcher {
         } else {
             pow1 = 0.0;
         }
-        launchMotor.setPower(Range.clip(pow1, 0, 1));
+        launchMotor1.setPower(Range.clip(pow1, 0, 1));
+        launchMotor2.setPower(Range.clip(pow1, 0, 1));
+
     }
 
     public double getCurrVelocity() {

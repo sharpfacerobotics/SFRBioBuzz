@@ -21,10 +21,9 @@ public class FlywheelPFTuningPanels extends OpMode {
     private Trigger trigger =  new Trigger(robot);
     private TelemetryManager panelsTelemetry;
 
-    public static double velocity = 0;
+    public static double velocity = 1600;
 
-    private Launcher launcher1;
-    private Launcher launcher2;
+    private Launcher launcher;
 
 
     @Override
@@ -34,8 +33,7 @@ public class FlywheelPFTuningPanels extends OpMode {
 
         robot.initLaunchMotor(hardwareMap);
 
-        launcher1 = new Launcher(robot.launchMotor1, robot);
-        launcher2  = new Launcher(robot.launchMotor2, robot);
+        launcher = new Launcher(robot);
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
 
@@ -47,37 +45,33 @@ public class FlywheelPFTuningPanels extends OpMode {
     @Override
     public void loop() {
         if (gamepad1.a) {
-            intakePower = 0.5;
-            trigger.runTrigger(0.5);
+            intakePower = 1;
         } else if (gamepad1.b) {
             intakePower = 1;
-            trigger.fire(launcher1.goodShooterConfig() || launcher2.goodShooterConfig(), true);
+            trigger.pulseFire(launcher.goodShooterConfig(), true);
         } else if (gamepad1.y) {
+            intakePower = 1;
             trigger.runTrigger(1.00);
+        } else if (gamepad1.x) {
+            trigger.runTrigger(-1.0);
+            intake.setIntakePower(-1.0);
         }
         else {
             intakePower = 0.0;
-            trigger.runTrigger(-0.1); // try this
+            trigger.runTrigger(0); // try this
         }
         intake.setIntakePower(intakePower);
-        launcher1.setLauncher(velocity);
-        launcher2.setLauncher(velocity);
+        launcher.setLauncher(velocity);
 
-        double currentVelocity1 = launcher1.getCurrVelocity();
+        double currentVelocity1 = launcher.getCurrVelocity();
         double error1 = velocity - currentVelocity1;
-
-        double currentVelocity2 = launcher2.getCurrVelocity();
-        double error2 = velocity - currentVelocity2;
 
         panelsTelemetry.addData("Target Velocity", velocity);
         panelsTelemetry.addData("Current Velocity1", currentVelocity1);
-        panelsTelemetry.addData("Current Velocity2", currentVelocity2);
 
-        panelsTelemetry.addData("Commanded Power1", launcher1.pow1);
-        panelsTelemetry.addData("Commanded Power2", launcher2.pow1);
+        panelsTelemetry.addData("Commanded Power1", launcher.pow1);
 
         panelsTelemetry.addData("Error1", error1);
-        panelsTelemetry.addData("Error2", error2);
 
 
         panelsTelemetry.update(telemetry);

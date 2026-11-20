@@ -39,7 +39,7 @@ public class ShooterTestPanels extends OpMode {
         robot.initIntakeTransferTrigger(hardwareMap);
         robot.initLaunchMotor(hardwareMap);
 
-        launcher = new Launcher(robot.launchMotor1, robot);
+        launcher = new Launcher(robot);
         drivetrain = new Drivetrain(robot);
         intake = new Intake(robot);
         trigger = new Trigger(robot);

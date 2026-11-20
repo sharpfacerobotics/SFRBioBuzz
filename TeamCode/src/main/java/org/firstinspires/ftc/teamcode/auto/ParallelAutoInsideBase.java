@@ -52,7 +52,6 @@ public class ParallelAutoInsideBase extends OpMode {
     private Intake intake;
     private Trigger trigger;
     private Launcher launcher1;
-    private Launcher launcher2;
     private Turret turret;
     private ShooterConfig shooterConfig;
 
@@ -135,8 +134,7 @@ public class ParallelAutoInsideBase extends OpMode {
 
         intake = new Intake(robot);
         trigger = new Trigger(robot);
-        launcher1 = new Launcher(robot.launchMotor1, robot);
-        launcher2 = new Launcher(robot.launchMotor2, robot);
+        launcher1 = new Launcher(robot);
         turret = new Turret(robot);
         shooterConfig = new ShooterConfig();
     }
@@ -162,7 +160,6 @@ public class ParallelAutoInsideBase extends OpMode {
             double targetVel = Math.hypot(ShooterConfig.elementVelocity[0],
                     ShooterConfig.elementVelocity[1]);
             launcher1.setLauncher(targetVel);
-            launcher2.setLauncher(targetVel);
         }
         intake.updateIntake(intakeWanted, false, false);
         if (triggerWanted) {

@@ -24,6 +24,32 @@ public class Drivetrain {
     public Follower follower;
     private final PoseFactory p = PoseFactory.degrees(); // add this
     public boolean autoDriving = false;
+    public class Line {
+        private double m;
+        private double x1;
+        private double y1;
+        private boolean isVert = false;
+
+        public Line(double x1, double y1, double x2, double y2) {
+            if (x1 == x2) {
+                isVert = true;
+            } else {
+                this.m = (y2 - y1) / (x2 - x1);
+            }
+            this.x1 = x1;
+            this.y1 = y1;
+        }
+
+        public Double evaluate(double x) {
+            if (!isVert) {
+                return m * (x - x1) + y1;
+            } else if (x == x1) {
+                return y1;
+            }
+            return Double.NaN;
+        }
+    }
+
 
     public Drivetrain(RobotHardware robot) {
         this.robot = robot;
@@ -123,12 +149,12 @@ public class Drivetrain {
         double[] Hive2 = {0.0, 0.0};
 
         if (allianceColor.equals("red")){
-            Hive1 = new double[] {58.746, 24.076}; // close red shoot
-            Hive2 = new double[] {58.746, 115.815};
+            Hive1 = new double[] {58.746, 68}; // close red shoot
+            Hive2 = new double[] {58.746, 74};
         }
         else{
-            Hive1 = new double[] {82.754, 24.076}; // replace with blue hive coordinates
-            Hive2 = new double[] {82.754, 115.815};
+            Hive1 = new double[] {84, 68}; // replace with blue hive coordinates
+            Hive2 = new double[] {84, 74};
         }
         double[] vector1 = {Hive1[0] - currentPose.x(), Hive1[1] - currentPose.y()};
         double[] vector2 = {Hive2[0] - currentPose.x(), Hive2[1] - currentPose.y()};

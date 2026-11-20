@@ -7,6 +7,8 @@ import com.bylazar.configurables.PanelsConfigurables;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -25,7 +27,10 @@ public class TurretTesting extends OpMode {
     private final RobotHardware robot = new RobotHardware();
     private Turret turret;
     private Drivetrain drivetrain;
+    private ShooterConfig shooterConfig = new ShooterConfig();
     private TelemetryManager panelsTelemetry;
+    private PoseFactory p = PoseFactory.degrees();
+    private final Pose startPose = p.of(132.75, 133, 0);
 
     @Override
     public void init() {
@@ -33,7 +38,8 @@ public class TurretTesting extends OpMode {
         robot.initDrivetrain(hardwareMap);
         turret = new Turret(robot);
         drivetrain = new Drivetrain(robot);
-        robot.pinpoint.resetPosAndIMU();
+        drivetrain.init(hardwareMap);
+
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
         PanelsConfigurables.INSTANCE.refreshClass(TurretTesting.class);
@@ -43,6 +49,7 @@ public class TurretTesting extends OpMode {
     @Override
     public void start() {
         turret.restartTimer();
+        drivetrain.follower.setPose(startPose);
     }
 
     @Override
@@ -55,25 +62,26 @@ public class TurretTesting extends OpMode {
 
         drivetrain.drive(axial, lateral, yaw);
 
-        robot.pinpoint.update();
+        drivetrain.follower.update();
 
         ShooterConfig.currentRobotHeading =
-                robot.pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
+                drivetrain.getRobotHeading();
         ShooterConfig.currentRobotAngularVel =
-                robot.pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.RADIANS);
+                drivetrain.getRobotAngularVelocity();
 
-        double headingRadians = Math.toRadians(targetHeadingDegrees);
-        ShooterConfig.elementVelocity[0] = Math.cos(headingRadians);
-        ShooterConfig.elementVelocity[1] = Math.sin(headingRadians);
-
-        turret.updateTurret();
+        shooterConfig.calculateShootingConfig(0.0, drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(),"red"), drivetrain.getRobotTranslationalVelocity(), 0.0,
+                ShooterConfig.currentRobotHeading, ShooterConfig.currentRobotAngularVel);
+        double dist = Math.hypot(drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(),"red")[0], drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(),"red")[1]);
+        if (dist > 10) {
+            turret.updateTurret();
+        }
 
         double targetTicks = turret.getActiveTargetTicks();
         double currentTicks = turret.getCurrPos();
 
-        panelsTelemetry.addData("Target Heading (deg)", targetHeadingDegrees);
-        panelsTelemetry.addData("Target Position (ticks)", targetTicks);
-        panelsTelemetry.addData("Current Position (ticks)", currentTicks);
+        telemetry.addData("Target Heading (deg)", targetHeadingDegrees);
+        telemetry.addData("Target Position (ticks)", targetTicks);
+        telemetry.addData("Current Position (ticks)", currentTicks);
         panelsTelemetry.addData("Error (ticks)", targetTicks - currentTicks);
         panelsTelemetry.addData("Servo Power", robot.turretServo.getPower());
         panelsTelemetry.addData("TURRET STATE", turret.getTurretState());
@@ -82,6 +90,12 @@ public class TurretTesting extends OpMode {
         panelsTelemetry.addData("kP", Turret.kP);
         panelsTelemetry.addData("kD", Turret.kD);
         panelsTelemetry.addData("kF", Turret.kF);
+        telemetry.addData("x", drivetrain.follower.pose().x());
+        telemetry.addData("y", drivetrain.follower.pose().y());
+
+        telemetry.addData("targetDist0", drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(),"red")[0]);
+        telemetry.addData("targetDist1", drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(),"red")[1]);
+
         panelsTelemetry.update(telemetry);
     }
 
