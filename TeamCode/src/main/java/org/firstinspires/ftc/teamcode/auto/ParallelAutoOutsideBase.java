@@ -22,11 +22,22 @@ import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
 import org.firstinspires.ftc.teamcode.robot.Turret;
+
+/**
+ * ParallelAutoOutsideBase: shoot preload, intake along the wall, curve up, shoot, park.
+ * Driven by Pedro's follower and Ivy (Command Builder API). Needs Constants.create() to build a
+ * Follower with TUNED foresightConfig (see Constants.java). The flywheel runs the whole auto.
+ * Uses the project's existing Turret class.
+ */
 @Autonomous(name = "Parallel Auto Outside Base", group = "Auto")
 public class ParallelAutoOutsideBase extends OpMode {
+
+    // ---------------- Shooting ----------------
     private static final String ALLIANCE = "red";
     private static final long SHOOT_CYCLE_MS = 2000;
     private static final long SPINUP_MS = 350;
+
+    // ---------------- Route (from the visualizer) ----------------
     private final PoseFactory p = PoseFactory.degrees();
     private final Pose start         = p.of(57.9009, 8, 180);
     private final Pose path1End      = p.of(8.338, 8.1747, 180);
@@ -40,9 +51,12 @@ public class ParallelAutoOutsideBase extends OpMode {
     private Follower follower;
     private Intake intake;
     private Trigger trigger;
-    private Launcher launcher;
+    private Launcher launcher1;
+    private Launcher launcher2;
     private Turret turret;
     private ShooterConfig shooterConfig;
+
+    // Written by Ivy commands, applied every loop
     private boolean flywheelOn = false;
     private boolean intakeWanted = false;
     private boolean triggerWanted = false;
@@ -52,6 +66,9 @@ public class ParallelAutoOutsideBase extends OpMode {
     private Path path3() { return Paths.line(point2, point3).linear(point2, point3); }
     private Path path4() { return Paths.line(point3, point4).linear(point3, point4); }
 
+    // ---------------- Commands (Ivy Command Builder API) ----------------
+
+    /** Follow a Pedro path; done when the follower is no longer busy. */
     private Command followPath(Path path) {
         return Command.build()
                 .setStart(() -> follower.follow(path))
@@ -60,11 +77,15 @@ public class ParallelAutoOutsideBase extends OpMode {
                 })
                 .setDone(() -> !follower.isBusy());
     }
+
+    /** One-shot command: runs the action once, then finishes immediately. */
     private Command run(Runnable action) {
         return Command.build()
                 .setStart(action)
                 .setDone(() -> true);
     }
+
+    /** Flywheel is already running; trigger + intake start after the spinup window. */
     private Command shootCycle() {
         final ElapsedTime shootTimer = new ElapsedTime(); // each call gets its own timer
         return Command.build()
@@ -114,7 +135,8 @@ public class ParallelAutoOutsideBase extends OpMode {
 
         intake = new Intake(robot);
         trigger = new Trigger(robot);
-        launcher = new Launcher(robot);
+        launcher1 = new Launcher(robot.launchMotor1, robot);
+        launcher2 = new Launcher(robot.launchMotor2, robot);
         turret = new Turret(robot);
         shooterConfig = new ShooterConfig();
     }
@@ -137,8 +159,10 @@ public class ParallelAutoOutsideBase extends OpMode {
         turret.updateTurret();
 
         if (flywheelOn) {
-            launcher.setLauncher(Math.hypot(ShooterConfig.elementVelocity[0],
-                    ShooterConfig.elementVelocity[1]));
+            double targetVel = Math.hypot(ShooterConfig.elementVelocity[0],
+                    ShooterConfig.elementVelocity[1]);
+            launcher1.setLauncher(targetVel);
+            launcher2.setLauncher(targetVel);
         }
         intake.updateIntake(intakeWanted, false, false);
         if (triggerWanted) {
@@ -161,5 +185,6 @@ public class ParallelAutoOutsideBase extends OpMode {
         intake.updateIntake(false, false, false);
         trigger.stopFiring();
         robot.launchMotor1.setPower(0);
+        robot.launchMotor2.setPower(0);
     }
 }

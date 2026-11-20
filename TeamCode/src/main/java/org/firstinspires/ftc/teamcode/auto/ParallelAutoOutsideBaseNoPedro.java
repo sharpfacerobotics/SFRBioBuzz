@@ -20,9 +20,17 @@ import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
 import org.firstinspires.ftc.teamcode.robot.Turret;
 
+/**
+ * ParallelAutoOutsideBaseNoPedro: shoot preload, intake along the wall, curve up, shoot, park.
+ * No Pedro follower: Pinpoint gives field pose; we steer toward a point a few inches ahead on each
+ * path and P-control heading. Same field coordinates as the Pedro visualizer (inches, degrees,
+ * 0 = facing +x, CCW positive). The intake is the FRONT of the robot. The flywheel runs the whole
+ * auto. Uses the project's existing Turret class.
+ */
 @Autonomous(name = "Parallel Auto Outside Base (No Pedro)", group = "Auto")
 public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
 
+    // ---------------- Route (from the visualizer) ----------------
     private static final double[] START   = {57.9009, 8.0, 180};
     private static final double[] P1_END  = {8.338, 8.1747, 180};
     private static final double[] P2_CTRL = {18.9029, 20.2412};
@@ -30,10 +38,12 @@ public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
     private static final double[] P3_END  = {27.6664, 112.6943, 89.7086};
     private static final double[] P4_END  = {10.4245, 112.8274, -0.4422};
 
+    // ---------------- Shooting ----------------
     private static final String ALLIANCE = "red";
     private static final long SHOOT_CYCLE_MS = 2000;    // whole cycle
     private static final long SPINUP_MS = 350;         // flywheel only, then trigger + intake
 
+    // ---------------- Driving tunables ----------------
     private static final double MAX_POWER = 0.8;
     private static final double MIN_POWER = 0.2;        // must be enough to actually move the robot
     private static final double ACCEL_PER_SEC = 2.5;    // power ramp-up
@@ -48,6 +58,7 @@ public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
     private static final double LATERAL_SIGN = 1.0;
     private static final double YAW_SIGN = 1.0;
 
+    // ---------------- Pinpoint config (copied from your Pedro Constants.localizerConfig) ----------------
     private static final double POD_X_OFFSET_IN = -5.6380036121278305; // xPodOffset
     private static final double POD_Y_OFFSET_IN = 3.7776977058470718;  // yPodOffset
     private static final GoBildaPinpointDriver.GoBildaOdometryPods POD_TYPE =
@@ -56,11 +67,15 @@ public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
             GoBildaPinpointDriver.EncoderDirection.REVERSED;
     private static final GoBildaPinpointDriver.EncoderDirection Y_DIR =
             GoBildaPinpointDriver.EncoderDirection.REVERSED;
+
+
+    // ---------------- State ----------------
     private RobotHardware robot;
     private Drivetrain drivetrain;
     private Intake intake;
     private Trigger trigger;
-    private Launcher launcher;
+    private Launcher launcher1;
+    private Launcher launcher2;
     private Turret turret;
     private ShooterConfig shooterConfig;
     private GoBildaPinpointDriver pinpoint;
@@ -74,6 +89,8 @@ public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
     private static final int LINEAR = 0;          // heading blends start -> end heading
     private static final int TANGENT = 1;         // heading follows the direction of travel
     private static final int REVERSE_TANGENT = 2; // heading is opposite the direction of travel
+
+    /** Quadratic Bezier (a straight line when the control point is the midpoint). */
     private static class Seg {
         final double[] p0, pc, p2;
         final double h0, h1;
@@ -106,12 +123,14 @@ public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
                     u * u * p0[1] + 2 * u * t * pc[1] + t * t * p2[1]};
         }
 
+        /** Direction of travel at t. */
         double[] deriv(double t) {
             return new double[]{
                     2 * (1 - t) * (pc[0] - p0[0]) + 2 * t * (p2[0] - pc[0]),
                     2 * (1 - t) * (pc[1] - p0[1]) + 2 * t * (p2[1] - pc[1])};
         }
 
+        /** Heading (deg) the robot's front (intake) should have at progress t. */
         double headingAt(double t) {
             if (mode == LINEAR) return h0 + (h1 - h0) * t;
             double[] d = deriv(t);
@@ -134,7 +153,8 @@ public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
         drivetrain = new Drivetrain(robot);   // drive() only; we never call init() so no Pedro follower
         intake = new Intake(robot);
         trigger = new Trigger(robot);
-        launcher = new Launcher(robot);
+        launcher1 = new Launcher(robot.launchMotor1, robot);
+        launcher2 = new Launcher(robot.launchMotor2, robot);
         turret = new Turret(robot);
         shooterConfig = new ShooterConfig();
 
@@ -173,6 +193,9 @@ public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
         stopEverything();
     }
 
+    // ------------------------------------------------------------------
+    // Path following
+    // ------------------------------------------------------------------
     private void follow(Seg s, boolean intakeOn) {
         s.t = 0;
         ElapsedTime timer = new ElapsedTime();
@@ -181,6 +204,7 @@ public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
             updateSubsystems();
             intake.updateIntake(intakeOn, false, false);
 
+            // Progress: closest point on the path, never moving backward
             double bestT = s.t;
             double bestD = Double.MAX_VALUE;
             double windowEnd = Math.min(1.0, s.t + 0.25);
@@ -201,6 +225,7 @@ public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
                 break;
             }
 
+            // Steer at a point a few inches ahead on the path
             double aimT = Math.min(1.0, s.t + LOOKAHEAD_IN / Math.max(s.length, 1e-6));
             double[] aim = s.at(aimT);
             double dx = aim[0] - x;
@@ -217,6 +242,8 @@ public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
             double headingErr = wrap(headingTarget - headingDeg);
             double yawCmd = Math.max(-MAX_YAW, Math.min(MAX_YAW, -K_HEADING * headingErr)); // CW = positive
 
+            // Field velocity -> robot frame (front = intake = heading direction).
+            // On REVERSE_TANGENT paths the robot drives backward: forward comes out negative.
             double vx = ux * speed;
             double vy = uy * speed;
             double hr = Math.toRadians(headingDeg);
@@ -233,7 +260,9 @@ public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
         intake.updateIntake(false, false, false);
     }
 
-
+    // ------------------------------------------------------------------
+    // Shoot cycle: flywheel is already running; trigger + intake after the spinup window
+    // ------------------------------------------------------------------
     private void shootCycle() {
         drivetrain.drive(0, 0, 0);
 
@@ -252,6 +281,7 @@ public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
         trigger.stopFiring();
     }
 
+    /** Keep the flywheel and turret running until the auto period ends. */
     private void holdUntilEnd() {
         while (opModeIsActive()) {
             updateSubsystems();
@@ -279,6 +309,7 @@ public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
             lastHeadingDeg = headingDeg;
         }
 
+        // Vector from robot to nearest hive -> distance/angle -> RPM from your LUT
         Pose pose = poseFactory.of(x, y, headingDeg);
         double[] toHive = drivetrain.getPedroDistanceToHive(pose, ALLIANCE);
         shooterConfig.calculateShootingConfig(0.0, toHive, new double[]{0, 0}, 0.0,
@@ -289,7 +320,8 @@ public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
         if (flywheelOn) {
             double targetVel = Math.hypot(ShooterConfig.elementVelocity[0],
                     ShooterConfig.elementVelocity[1]);
-            launcher.setLauncher(targetVel);
+            launcher1.setLauncher(targetVel);
+            launcher2.setLauncher(targetVel);
         }
     }
 
@@ -298,6 +330,7 @@ public class ParallelAutoOutsideBaseNoPedro extends LinearOpMode {
         intake.updateIntake(false, false, false);
         trigger.stopFiring();
         robot.launchMotor1.setPower(0);
+        robot.launchMotor2.setPower(0);
     }
 
     private static double wrap(double deg) {

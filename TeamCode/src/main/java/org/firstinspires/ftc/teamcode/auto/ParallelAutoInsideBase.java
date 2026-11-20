@@ -23,27 +23,36 @@ import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
 import org.firstinspires.ftc.teamcode.robot.Turret;
 
+/**
+ * ParallelAutoInsideBase: shoot preload, drive up the middle, hook, back into the corner, shoot.
+ * Driven by Pedro's follower and Ivy (Command Builder API). Needs Constants.create() to build a
+ * Follower with TUNED foresightConfig (see Constants.java). The flywheel runs the whole auto.
+ * Uses the project's existing Turret class.
+ */
 @Autonomous(name = "Parallel Auto Inside Base", group = "Auto")
 public class ParallelAutoInsideBase extends OpMode {
 
-    private static final String ALLIANCE = "red";
-    private static final long SHOOT_CYCLE_MS = 5000;
+    // ---------------- Shooting ----------------
+    protected static final String ALLIANCE = "red";
+    private static final long SHOOT_CYCLE_MS = 4000;
     private static final long SPINUP_MS = 1000;
 
+    // ---------------- Route (from the visualizer) ----------------
     private final PoseFactory p = PoseFactory.degrees();
-    private final Pose start         = p.of(58.6072, 10.1332, 90);
-    private final Pose path1End      = p.of(59.0813, 113.9791, 90);
-    private final Pose point2        = p.of(46.8168, 130.1258, 88.8745);
-    private final Pose point2Control1 = p.of(46.3706, 107.4109, 0);
-    private final Pose point3        = p.of(46.32, 117.503, 87.746);
-    private final Pose point4        = p.of(13.1001, 114.4537, 5.2446);
+    protected final Pose start         = p.of(58.6072, 10.1332, 90);
+    protected final Pose path1End      = p.of(59.0813, 113.9791, 90);
+    protected final Pose point2        = p.of(46.8168, 130.1258, 88.8745);
+    protected final Pose point2Control1 = p.of(46.3706, 107.4109, 0);
+    protected final Pose point3        = p.of(46.32, 117.503, 87.746);
+    protected final Pose point4        = p.of(13.1001, 114.4537, 5.2446);
 
     private RobotHardware robot;
     private Drivetrain drivetrain;
     private Follower follower;
     private Intake intake;
     private Trigger trigger;
-    private Launcher launcher;
+    private Launcher launcher1;
+    private Launcher launcher2;
     private Turret turret;
     private ShooterConfig shooterConfig;
 
@@ -57,6 +66,9 @@ public class ParallelAutoInsideBase extends OpMode {
     private Path path3() { return Paths.line(point2, point3).reverseTangent(); }
     private Path path4() { return Paths.line(point3, point4).reverseTangent(); }
 
+    // ---------------- Commands (Ivy Command Builder API) ----------------
+
+    /** Follow a Pedro path; done when the follower is no longer busy. */
     private Command followPath(Path path) {
         return Command.build()
                 .setStart(() -> follower.follow(path))
@@ -66,12 +78,14 @@ public class ParallelAutoInsideBase extends OpMode {
                 .setDone(() -> !follower.isBusy());
     }
 
+    /** One-shot command: runs the action once, then finishes immediately. */
     private Command run(Runnable action) {
         return Command.build()
                 .setStart(action)
                 .setDone(() -> true);
     }
 
+    /** Flywheel is already running; trigger + intake start after the spinup window. */
     private Command shootCycle() {
         final ElapsedTime shootTimer = new ElapsedTime(); // each call gets its own timer
         return Command.build()
@@ -81,7 +95,7 @@ public class ParallelAutoInsideBase extends OpMode {
                     triggerWanted = false;
                 })
                 .setExecute(() -> {
-                    boolean feeding = shootTimer.milliseconds() >= SPINUP_MS;
+                    boolean feeding = shootTimer.milliseconds() >= SPINUP_MS; // we shouldnt need this if we use a smart trigger, specifically the fire method which first chekcs that the flywheel and turret configuration in within an allowed range
                     intakeWanted = feeding;
                     triggerWanted = feeding;
                 })
@@ -112,7 +126,6 @@ public class ParallelAutoInsideBase extends OpMode {
 
         robot = new RobotHardware();
         robot.init(hardwareMap);
-        robot.initTurret(hardwareMap);
 
         drivetrain = new Drivetrain(robot);
         drivetrain.init(hardwareMap);            // builds the follower via Constants.create()
@@ -122,7 +135,8 @@ public class ParallelAutoInsideBase extends OpMode {
 
         intake = new Intake(robot);
         trigger = new Trigger(robot);
-        launcher = new Launcher(robot);
+        launcher1 = new Launcher(robot.launchMotor1, robot);
+        launcher2 = new Launcher(robot.launchMotor2, robot);
         turret = new Turret(robot);
         shooterConfig = new ShooterConfig();
     }
@@ -137,6 +151,7 @@ public class ParallelAutoInsideBase extends OpMode {
     public void loop() {
         follower.update();
 
+        // Vector to nearest hive -> RPM from your LUT, then aim the turret
         Pose pose = follower.pose();
         double[] toHive = drivetrain.getPedroDistanceToHive(pose, ALLIANCE);
         shooterConfig.calculateShootingConfig(0.0, toHive, new double[]{0, 0}, 0.0,
@@ -144,8 +159,10 @@ public class ParallelAutoInsideBase extends OpMode {
         turret.updateTurret();
 
         if (flywheelOn) {
-            launcher.setLauncher(Math.hypot(ShooterConfig.elementVelocity[0],
-                    ShooterConfig.elementVelocity[1]));
+            double targetVel = Math.hypot(ShooterConfig.elementVelocity[0],
+                    ShooterConfig.elementVelocity[1]);
+            launcher1.setLauncher(targetVel);
+            launcher2.setLauncher(targetVel);
         }
         intake.updateIntake(intakeWanted, false, false);
         if (triggerWanted) {
@@ -168,5 +185,6 @@ public class ParallelAutoInsideBase extends OpMode {
         intake.updateIntake(false, false, false);
         trigger.stopFiring();
         robot.launchMotor1.setPower(0);
+        robot.launchMotor2.setPower(0);
     }
 }
