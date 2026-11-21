@@ -40,7 +40,6 @@ public class CompTeleopBlue extends OpMode {
     private ShooterConfig shooterConfig;
     private final PoseStorage poseStorage = new PoseStorage();
     public static String selectedElement = POLLEN;
-    private boolean lastTurretZeroButton;
     private boolean lastTurretModeButton;
     private boolean triggerWasPressed = false;
     private boolean manualTurret = false;
@@ -77,9 +76,8 @@ public class CompTeleopBlue extends OpMode {
 
     @Override
     public void loop() {
-        updateGamepadReads();
         launcher.setLauncher(testQueue);
-
+        updateGamepadReads();
         drivetrain.follower.update();
 
         ShooterConfig.currentRobotHeading =
@@ -144,6 +142,10 @@ public class CompTeleopBlue extends OpMode {
             trigger.runTrigger(0.0);
         }
 
+        if (gamepad2.left_trigger > 0.1) {
+            launcher.setLauncher(1390);
+        }
+
         if (gamepad2.bWasPressed()) {
             counter += 1;
         }
@@ -169,7 +171,6 @@ public class CompTeleopBlue extends OpMode {
         }
 
 
-        lastTurretZeroButton = gamepad2.right_stick_button;
         lastTurretModeButton = gamepad2.back;
         telemetry.addData("Drive axial / lateral / yaw", "%.2f / %.2f / %.2f",
                 axial, lateral, yaw);

@@ -77,9 +77,8 @@ public class CompTeleopRed extends OpMode {
 
     @Override
     public void loop() {
-        updateGamepadReads();
         launcher.setLauncher(testQueue);
-
+        updateGamepadReads();
         drivetrain.follower.update();
 
         ShooterConfig.currentRobotHeading =
@@ -151,6 +150,10 @@ public class CompTeleopRed extends OpMode {
             intake.lowerRamp();
         } else {
             intake.retractRamp();
+        }
+
+        if (gamepad2.left_trigger > 0.1) {
+            launcher.setLauncher(1390);
         }
 
         trigger.updateFlick(gamepad2.a);
