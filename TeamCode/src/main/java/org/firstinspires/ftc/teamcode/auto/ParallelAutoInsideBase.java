@@ -55,6 +55,7 @@ public abstract class ParallelAutoInsideBase extends OpMode {
     private Path preFlowerToFlower() { return Paths.curve(preFlowerPt, getFlowerPtCtrl, getFlowerPt).linear(preFlowerPt, getFlowerPt); }
     private Path flowerToFlowerShoot() { return Paths.line(getFlowerPt, flowerShoot).linear(getFlowerPt, flowerShoot); }
     private Path flowerShootToPark() {return Paths.line(flowerShoot, park).linear(flowerShoot, park);}
+    private Path startToFlowerShoot() {return Paths.line(start, flowerShoot).linear(start, flowerShoot);}
 
     // ---------------- Commands (Ivy Command Builder API) ----------------
 
@@ -118,11 +119,7 @@ public abstract class ParallelAutoInsideBase extends OpMode {
         return sequential(
                 shootCycle(),                            // 4000 ms: intake + trigger throughout; flicker after 3000 ms
                 run(() -> intakeWanted = true),          // intake for the entire route
-                drivetrain.followPath(startToPreFlower()),
-                run(() -> intake.lowerRamp()),           // deploy the flower ramp after path 1
-                drivetrain.followPath(preFlowerToFlower()),
-                drivetrain.followPath(flowerToFlowerShoot()),
-                shootCycleForce(),
+                drivetrain.followPath(startToFlowerShoot()),
                 drivetrain.followPath(flowerShootToPark()),
                 run(() -> intakeWanted = false),
                 shootCycle()                             // 4000 ms: intake + trigger throughout; flicker after 3000 ms
