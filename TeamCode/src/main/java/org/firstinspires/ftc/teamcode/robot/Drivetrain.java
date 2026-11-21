@@ -28,6 +28,8 @@ public class Drivetrain {
         private double m;
         private double x1;
         private double y1;
+        private double x2;
+        private double y2;
         private boolean isVert = false;
 
         public Line(double x1, double y1, double x2, double y2) {
@@ -38,13 +40,18 @@ public class Drivetrain {
             }
             this.x1 = x1;
             this.y1 = y1;
+            this.x2 = x2;
+            this.y2 = y2;
         }
 
         public Double evaluate(double x) {
+            if (x < Math.min(x1, x2) || x > Math.max(x1, x2)) {
+                return Double.NaN; // x is out of bounds
+            }
             if (!isVert) {
                 return m * (x - x1) + y1;
             } else if (x == x1) {
-                return y1;
+                return (y1+y2)/2;
             }
             return Double.NaN;
         }
@@ -103,8 +110,33 @@ public class Drivetrain {
         Pose currentPose = follower.pose();
         Path path = Paths.line(currentPose, targetPose).linear(currentPose, targetPose);
         // Build a straight line path from here to the target
+        Line line =  new Line(currentPose.x(), currentPose.y(), targetPose.x(), targetPose.y());
+        if (lineIntersectsWithHive(line)) {
+            Pose control = p.of(48, -30, 0);
+            if (currentPose.x() <= 70 && currentPose.y() <= 70) {
+                control = p.of(48, -30, 0);
+            } else if (currentPose.x() <= 70 && currentPose.y() >= 70) {
+                control = p.of(58.34, 131.5, 0);
+            } else if (currentPose.x() >= 70 && currentPose.y() <= 70) {
+                control = p.of(75.9131, 23.0403, 0);
+            } else if (currentPose.x() >= 70 && currentPose.y() >= 70) {
+                control = p.of(87, 161.5, 0);
+            }
+            startAutoDrive(targetPose, control);
+            return;
+        }
         follower.follow(path);
         autoDriving = true;
+    }
+
+    private boolean lineIntersectsWithHive(Line line) {
+        boolean hitHiveBaseMid = line.evaluate(48) > 50 - 12 && line.evaluate(48) < 90 + 12
+                || line.evaluate(96) > 50 - 12 && line.evaluate(96) < 90 + 12;
+        boolean hitHiveBaseLeft = line.evaluate(48-12) > 50 - 12 && line.evaluate(48-12) < 90 + 12
+                || line.evaluate(96-12) > 50 - 12 && line.evaluate(96-12) < 90 + 12;
+        boolean hitHiveBaseRight = line.evaluate(48+12) > 50 - 12 && line.evaluate(48+12) < 90 + 12
+                || line.evaluate(96+12) > 50 - 12 && line.evaluate(96+12) < 90 + 12;
+        return hitHiveBaseLeft || hitHiveBaseRight || hitHiveBaseMid;
     }
 
     private void startAutoDrive(Pose targetPose, Pose controlPoint) {
@@ -114,6 +146,23 @@ public class Drivetrain {
         autoDriving = true;
     }
 
+    private void manualRelocalize() {
+        Pose currentPose = follower.pose();
+        double currHeading = Math.toDegrees(currentPose.heading());
+        Pose newPose = p.of(8,8,currHeading);
+        if (currentPose.x() < 48 && currentPose.y() < 48) {
+            newPose = p.of(8.5,8,currHeading);
+        } else if (currentPose.x() < 48 && currentPose.y() > 93) {
+            newPose = p.of(8.5,133,currHeading);
+        } else if (currentPose.x() > 93 && currentPose.y() < 48) {
+            newPose = p.of(133,8.5,currHeading);
+        } else if (currentPose.x() > 93 && currentPose.y() > 93) {
+            newPose = p.of(133,133.5,currHeading);
+        } else {
+            return;
+        }
+        follower.setPose(newPose);
+    }
 
     public Command startAutoDriveTo(Pose targetPose) {
         return Command.build()
@@ -128,11 +177,13 @@ public class Drivetrain {
                     return !follower.isBusy() || ! autoDriving;
                 });
     }
-    public Command driveWith(Command command1, Command command2){
-        return parallel(
-                command1,
-                command2
-        );
+    public Command followPath(Path path) {
+        return Command.build()
+                .setStart(() -> follower.follow(path))
+                .setExecute(() -> {
+                    // follower.update() runs in loop()
+                })
+                .setDone(() -> !follower.isBusy());
     }
 
     public Command move(double y, double x, double yaw){

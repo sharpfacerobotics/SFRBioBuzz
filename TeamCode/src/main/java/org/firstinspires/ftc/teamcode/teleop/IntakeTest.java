@@ -18,6 +18,7 @@ public class IntakeTest extends OpMode {
     public void init() {
         telemetry.addData("Status", "Initialized");
         robot.initIntakeTransferTrigger(hardwareMap);
+        robot.initFlowerRamp(hardwareMap);
     }
 
     @Override
@@ -35,7 +36,7 @@ public class IntakeTest extends OpMode {
         } else {
             trigger.runTrigger(0.0);
         }
-        /*
+
         if (gamepad2.bWasPressed()) {
             counter += 1;
         }
@@ -45,7 +46,7 @@ public class IntakeTest extends OpMode {
             intake.retractRamp();
         }
 
-         */
+        trigger.updateFlick(gamepad2.a);
 
     }
     private static double applyDeadband(double value) {

@@ -35,8 +35,8 @@ public class RobotConfig {
     public static final String INTAKE_MOTOR        = "intake_motor";
     public static final String TRIGGER_MOTOR = "trigger_motor";
     public static final String GATE_SERVO = "gate_servo";
-    public static final String FLOWER_RAMP_SERVO_LEFT = "flower_ramp_servo_left";
-    public static final String FLOWER_RAMP_SERVO_RIGHT = "flower_ramp_servo_right";
+    public static final String FLOWER_RAMP_SERVO_LEFT = "flower_intake_left";
+    public static final String FLOWER_RAMP_SERVO_RIGHT = "flower_intake_right";
 
     public static final String INTAKE_COLOR_SENSOR = "intake_color";
     public static final String INTAKE_MOUTH_BEAM_LOW  = "intake_mouth_beam_low";
@@ -111,8 +111,8 @@ public class RobotConfig {
     public static final double TURRET_LIMIT_TICK_TOLERANCE = 10
             ;
     public static final double MAX_TURRET_POWER = 0.99;
-    public static final double MAX_TURRET_TICKS = 5000.0;
-    public static final double MIN_TURRET_TICKS = -5000;
+    public static final double MAX_TURRET_TICKS = 7500;
+    public static final double MIN_TURRET_TICKS = -2560;
     private static final double ENCODER_TICKS_PER_SERVO_REV = 3749.074;
     public static final double TURRET_GEAR_TEETH = 108;
     public static final double SERVO_GEAR_TEETH = 40; //40 ish
@@ -128,7 +128,10 @@ public class RobotConfig {
     public static final double MAX_DISTANCE = 140.0;
     public static final double MIN_LAUNCH_POWER = 0.7;
     public static final double MAX_LAUNCH_POWER = 0.945;
-    public static double FLYWHEEL_VELOCITY_TOLERANCE = 10;
+    public static double FLYWHEEL_VELOCITY_TOLERANCE = 20;
+    public static final double FLICKER_DOWN_POS = 0.5;
+    public static final double FLICKER_UP_POS = 0.545;
+
 
     // Hood and compression
     public static final double SERVO_MIN_POSITION = 0.0;

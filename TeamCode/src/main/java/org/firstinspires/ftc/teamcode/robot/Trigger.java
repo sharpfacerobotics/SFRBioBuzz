@@ -8,10 +8,13 @@ public class Trigger {
     private RobotHardware robot;
 
     // public static + @Configurable -> tune live from Panels (same as Launcher/Turret)
-    public static double TRIGGER_PULSE_TIME = 0.05; // seconds the trigger runs per pulse once config is good
+    public static double TRIGGER_PULSE_TIME = 0.3; // seconds the trigger runs per pulse once config is good
+    public static double FLICK_TIME = 1.0;
 
     // pulse firing state -- timer made once here, NOT inside the loop
     private final ElapsedTime pulseTimer = new ElapsedTime();
+    private final ElapsedTime flickTimer = new ElapsedTime();
+    private boolean flicking = false;
     private boolean pulsing = false;
 
     public Trigger(RobotHardware robot) {
@@ -57,6 +60,27 @@ public class Trigger {
         } else {
             robot.triggerMotor.setPower(0);
         }
+    }
+
+    public void updateFlick(boolean buttonPressed) {
+        if (!flicking && buttonPressed) {
+            flicking = true;
+            flickTimer.reset();
+        }
+
+        if (flicking && flickTimer.seconds() >= FLICK_TIME) {
+            flicking = false;
+        }
+        if (flicking) {
+            robot.flicker.setPosition(RobotConfig.FLICKER_UP_POS);
+        } else {
+            robot.flicker.setPosition(RobotConfig.FLICKER_DOWN_POS);
+        }
+    }
+    public void forceFlickDown() {
+        flickTimer.reset();
+        flicking = false;
+        robot.flicker.setPosition(RobotConfig.FLICKER_DOWN_POS);
     }
 
     // call when the driver lets go of the fire button (and once in init)

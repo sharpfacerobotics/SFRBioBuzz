@@ -44,9 +44,7 @@ public class FlywheelPFTuningPanels extends OpMode {
 
     @Override
     public void loop() {
-        if (gamepad1.a) {
-            intakePower = 1;
-        } else if (gamepad1.b) {
+        if (gamepad1.b) {
             intakePower = 1;
             trigger.pulseFire(launcher.goodShooterConfig(), true);
         } else if (gamepad1.y) {
@@ -60,6 +58,7 @@ public class FlywheelPFTuningPanels extends OpMode {
             intakePower = 0.0;
             trigger.runTrigger(0); // try this
         }
+        trigger.updateFlick(gamepad1.a);
         intake.setIntakePower(intakePower);
         launcher.setLauncher(velocity);
 
@@ -75,6 +74,8 @@ public class FlywheelPFTuningPanels extends OpMode {
 
 
         panelsTelemetry.update(telemetry);
+        telemetry.addData("CONTROLS:", "A for just intake, B for intake and smart Shooting");
+        telemetry.addData("CONTROLS Cont:", "Y for intake and blind shooting, X for outtake");
 
         telemetry.addData("Status", "Running");
 
