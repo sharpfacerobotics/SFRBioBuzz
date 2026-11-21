@@ -1,0 +1,196 @@
+package org.firstinspires.ftc.teamcode.auto;
+
+import static com.pedropathing.ivy.Scheduler.schedule;
+import static com.pedropathing.ivy.groups.Groups.sequential;
+
+import com.pedropathing.api.Paths;
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.follower.Follower;
+import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.Scheduler;
+import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.teamcode.robot.Drivetrain;
+import org.firstinspires.ftc.teamcode.robot.Intake;
+import org.firstinspires.ftc.teamcode.robot.Launcher;
+import org.firstinspires.ftc.teamcode.robot.RobotConfig;
+import org.firstinspires.ftc.teamcode.robot.RobotHardware;
+import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
+import org.firstinspires.ftc.teamcode.robot.Trigger;
+import org.firstinspires.ftc.teamcode.robot.Turret;
+
+@Autonomous(name = "Parallel Auto Outside Base", group = "Auto")
+public class ParallelAutoOutsideBase extends OpMode {
+
+    // ---------------- Shooting ----------------
+    protected static final String ALLIANCE = "red";
+    private static final long SHOOT_CYCLE_MS = 4000;
+    private static final long SHOOTING3_MS = 3000; // delay before the flicker starts cycling
+
+    // ---------------- Route (from the visualizer) ----------------
+    private final PoseFactory p = PoseFactory.degrees();
+    protected final Pose start         = p.of(58.6072, 10.1332, 90);
+    protected final Pose preFlowerPt      = p.of(59.0813, 113.9791, 90);
+    protected final Pose getFlowerPt        = p.of(46.8168, 130.1258, 88.8745);
+    protected final Pose getFlowerPtCtrl = p.of(46.3706, 107.4109, 0);
+    protected final Pose park        = p.of(46.32, 117.503, 87.746);
+
+    private RobotHardware robot;
+    private Drivetrain drivetrain;
+    private Intake intake;
+    private Trigger trigger;
+    private Launcher launcher1;
+    private Turret turret;
+    private ShooterConfig shooterConfig;
+
+    private boolean intakeWanted = false;
+    private boolean triggerWanted = false;
+    private boolean flickerWanted = false;
+
+    private Path startToPreFlower() { return Paths.line(start, preFlowerPt).linear(start, preFlowerPt); }
+    private Path preFlowerToFlower() { return Paths.curve(preFlowerPt, getFlowerPtCtrl, getFlowerPt).linear(preFlowerPt, getFlowerPt); }
+    private Path flowerToPark() { return Paths.line(getFlowerPt, park).linear(getFlowerPt, park); }
+
+    // ---------------- Commands (Ivy Command Builder API) ----------------
+
+
+    private Command run(Runnable action) {
+        return Command.build()
+                .setStart(action)
+                .setDone(() -> true);
+    }
+
+    private Command shootCycle() {
+        final ElapsedTime shootTimer = new ElapsedTime(); // each call gets its own timer
+        return Command.build()
+                .setStart(() -> {
+                    shootTimer.reset();
+                    intakeWanted = false;
+                    triggerWanted = false;
+                    flickerWanted = false;
+                })
+                .setExecute(() -> {
+                    boolean goodConfig = turret.goodTurretConfig() && launcher1.goodShooterConfig();
+                    boolean feeding = shootTimer.milliseconds() >= SHOOTING3_MS;
+                    intakeWanted = goodConfig;
+                    triggerWanted = goodConfig;
+                    flickerWanted = feeding && goodConfig;
+                })
+                .setDone(() -> shootTimer.milliseconds() >= SHOOT_CYCLE_MS)
+                .setEnd(endCondition -> {
+                    intakeWanted = false;
+                    triggerWanted = false;
+                    flickerWanted = false;
+                    trigger.forceFlickDown();
+                });
+    }
+
+    private Command shootCycleForce() {
+        final ElapsedTime shootTimer = new ElapsedTime(); // each call gets its own timer
+        return Command.build()
+                .setStart(() -> {
+                    shootTimer.reset();
+                    intakeWanted = false;
+                    triggerWanted = false;
+                    flickerWanted = false;
+                })
+                .setExecute(() -> {
+                    boolean feeding = shootTimer.milliseconds() >= SHOOTING3_MS;
+                    intakeWanted = true;
+                    triggerWanted = true;
+                    flickerWanted = feeding;
+                })
+                .setDone(() -> shootTimer.milliseconds() >= SHOOT_CYCLE_MS)
+                .setEnd(endCondition -> {
+                    intakeWanted = false;
+                    triggerWanted = false;
+                    flickerWanted = false;
+                    trigger.forceFlickDown();
+                });
+    }
+
+    private Command autoRoutine() {
+        return sequential(
+                shootCycle(),                            // 4000 ms: intake + trigger throughout; flicker after 3000 ms
+                run(() -> intakeWanted = true),          // intake for the entire route
+                drivetrain.followPath(startToPreFlower()),
+                run(() -> intake.lowerRamp()),           // deploy the flower ramp after path 1
+                drivetrain.followPath(preFlowerToFlower()),
+                shootCycleForce(),
+                drivetrain.followPath(flowerToPark()),
+                run(() -> intakeWanted = false),
+                shootCycle()                             // 4000 ms: intake + trigger throughout; flicker after 3000 ms
+        );
+    }
+
+    @Override
+    public void init() {
+        Scheduler.reset();
+
+        robot = new RobotHardware();
+        robot.init(hardwareMap);
+
+        drivetrain = new Drivetrain(robot);
+        drivetrain.init(hardwareMap);            // builds the follower via Constants.create()
+        drivetrain.follower.setPose(start);
+        drivetrain.follower.update();
+
+        intake = new Intake(robot);
+        trigger = new Trigger(robot);
+        launcher1 = new Launcher(robot);
+        turret = new Turret(robot);
+        shooterConfig = new ShooterConfig();
+        trigger.updateFlick(false);
+        intake.retractRamp();
+    }
+
+    @Override
+    public void start() {
+        schedule(autoRoutine());
+    }
+
+    @Override
+    public void loop() {
+        drivetrain.follower.update();
+
+        // Vector to nearest hive -> RPM from LUT, then aim the turret
+        Pose pose = drivetrain.follower.pose();
+        double[] toHive = drivetrain.getPedroDistanceToHive(pose, ALLIANCE);
+        shooterConfig.calculateShootingConfig(0.0, toHive, drivetrain.getRobotTranslationalVelocity(), 0.0,
+                drivetrain.getRobotHeading(), drivetrain.getRobotAngularVelocity());
+        turret.updateTurret();
+
+        double targetVel = Math.hypot(ShooterConfig.elementVelocity[0],
+                ShooterConfig.elementVelocity[1]);
+        launcher1.setLauncher(targetVel);
+        intake.updateIntake(intakeWanted, false, false);
+        if (triggerWanted) {
+            trigger.runTrigger(RobotConfig.TRIGGER_FEED_POWER);
+        } else {
+            trigger.stopFiring();
+        }
+        trigger.updateFlick(flickerWanted);
+
+        Scheduler.execute();
+
+        telemetry.addData("x", pose.x());
+        telemetry.addData("y", pose.y());
+        telemetry.addData("heading", drivetrain.getRobotHeading());
+        telemetry.addData("follower busy", drivetrain.follower.isBusy());
+        telemetry.update();
+    }
+
+    @Override
+    public void stop() {
+        intake.updateIntake(false, false, false);
+        trigger.stopFiring();
+        trigger.forceFlickDown();
+        intake.retractRamp();
+        robot.launchMotor1.setPower(0);
+        robot.launchMotor2.setPower(0);
+    }
+}

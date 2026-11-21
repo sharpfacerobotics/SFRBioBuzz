@@ -1,0 +1,253 @@
+[33mcommit 43745c70272719c58f2c6d7cd3c51299f2513c2d[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m
+Author: orange-neon <alex.xu202208@gmail.com>
+Date:   Fri Oct 23 20:00:39 2026 -0700
+
+    Begin work on Auto, making simple parallelAutoInside
+
+[33mcommit 8c917e4f0ff30fdb150496e01640a75a4bc90c0a[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Author: orange-neon <alex.xu202208@gmail.com>
+Date:   Fri Oct 23 19:29:19 2026 -0700
+
+    Update robotcontroller to v 12
+
+[33mcommit 197e865edc5588a2ec2f42519838d44731808f38[m
+Author: vvkva <vivekvasishtaj@gmail.com>
+Date:   Wed Oct 21 18:21:28 2026 -0700
+
+    Predevelopment
+
+[33mcommit aca03d71f0bac62dc53dad75a83f4074caa478be[m
+Merge: 6787128 b874958
+Author: orange-neon <alex.xu202208@gmail.com>
+Date:   Sun Oct 11 16:38:39 2026 -0700
+
+    Merge remote-tracking branch 'origin/main'
+
+[33mcommit 67871288ebcff76a0f4ad6f58e6dd83b4f8a4714[m
+Author: orange-neon <alex.xu202208@gmail.com>
+Date:   Sun Oct 11 16:38:21 2026 -0700
+
+    Add shooter tests and PF tuning codes, and ValueTuner helper class
+
+[33mcommit 49f262cbdaf181700a099076137c225e0645c762[m
+Author: orange-neon <alex.xu202208@gmail.com>
+Date:   Sat Oct 10 22:11:05 2026 -0700
+
+    Update Turret Code
+
+[33mcommit b874958514e10cf54181be1a21c3edefb518fc5d[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Mon Oct 5 16:59:39 2026 -0700
+
+    Refactor InterpLUT to use arrays instead of lists
+
+[33mcommit f2688ba2dc5b97d4d13763bcc6f34f15a86fe7b6[m[33m ([m[1;31mone-time-target/main[m[33m)[m
+Author: orange-neon <alex.xu202208@gmail.com>
+Date:   Sun Oct 4 11:53:57 2026 -0700
+
+    Fix things
+
+[33mcommit 9f010c4e5e346d87e700c3466190554622e9e8b9[m
+Author: orange-neon <alex.xu202208@gmail.com>
+Date:   Sun Oct 4 11:46:56 2026 -0700
+
+    Fix things
+
+[33mcommit 5ab40467d1884a771ec22ae582a80da4c23709db[m[33m ([m[1;31mtemp-target/predevelopment[m[33m)[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Sat Sep 26 18:07:12 2026 -0700
+
+    Add RobotConfig class with timing and power constants
+
+[33mcommit 30ab3e74c80df4a87691679fdfb31a2ff6be9d9d[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Sat Sep 26 18:03:46 2026 -0700
+
+    Remove unused launcher constants
+    
+    Removed unused constants related to launcher mechanics.
+
+[33mcommit 604ba3483d2e6395de17ccca62b87dd05aa2179f[m
+Author: sharpfacerobotics <sharpfacerobotics@gmail.com>
+Date:   Sat Sep 26 17:53:47 2026 -0700
+
+    Move MotionProfile to helperClasses directory
+
+[33mcommit 807e4c50440c94a2a693507cbc85998c4b945a7a[m
+Author: sharpfacerobotics <sharpfacerobotics@gmail.com>
+Date:   Sat Sep 26 17:53:16 2026 -0700
+
+    Move LinearExtension to helperClasses directory
+
+[33mcommit 7807aa099dfc6431663a0c221414d026a8624e4b[m
+Author: sharpfacerobotics <sharpfacerobotics@gmail.com>
+Date:   Sat Sep 26 17:52:51 2026 -0700
+
+    Delete TeamCode/src/main/java/org/firstinspires/ftc/teamcode/robot/InterpLUT.java
+
+[33mcommit e6f582aa9509590311e01fd4fdfc2396487737b4[m
+Author: sharpfacerobotics <sharpfacerobotics@gmail.com>
+Date:   Sat Sep 26 17:52:39 2026 -0700
+
+    Add InterpLUT class for spline interpolation
+
+[33mcommit 72923d0ad8f1b95e517df42d1a3480c0b4c7df16[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Thu Sep 24 18:52:50 2026 -0700
+
+    Add InterpLUT class for spline interpolation
+    
+    This class implements spline interpolation using a set of control points, allowing for the addition of points and the calculation of interpolated values.
+
+[33mcommit 57f6479bd1575bd6d33d85b45931cd453069760b[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Sat Sep 12 11:29:04 2026 -0700
+
+    Update Drivetrain.java
+
+[33mcommit 6463561b1ceed3f17e22ede27ec1946f1d9719d8[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Thu Sep 10 19:59:54 2026 -0700
+
+    Update Tuning.java
+
+[33mcommit 72c1315b6db5010ea738e2d42b7318f892a7c5a2[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Thu Sep 10 08:00:17 2026 -0700
+
+    Update Tuning.java
+
+[33mcommit a950e03570b34a648c0d4ecfd093eb3952611b60[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Wed Sep 9 21:29:15 2026 -0700
+
+    Add files via upload
+
+[33mcommit f39629e6d5d4befbc941aa6daa5e3fc37c4ad2ec[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Wed Sep 9 21:28:37 2026 -0700
+
+    Create makeProcedures
+
+[33mcommit 111df7b6803a6e1c50c31ed1d9088f00ce181d88[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Wed Sep 9 21:26:52 2026 -0700
+
+    Update Tuning.java
+
+[33mcommit a618c76f510a04a521eba61f2c3303238d5526fe[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Wed Sep 9 21:26:32 2026 -0700
+
+    Refactor Constants.java package and content to match PedroPathing v3
+    
+    Updated package structure and removed unused constants.
+
+[33mcommit d684ae8afd5b8f24768ba7268ef028d4062ff76f[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Tue Sep 8 20:34:58 2026 -0700
+
+    Add comment about potential change for biobuz
+    
+    Ask Arnav for further details on this file
+
+[33mcommit 05c69eca7eac9dfce8251c1857fde8a1500b0cda[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Tue Sep 8 20:31:44 2026 -0700
+
+    Create Constants.java
+
+[33mcommit 0bd110fc6b97ddc8cc01139fca6fa2c82aa5ae5c[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Sun Sep 6 13:53:27 2026 -0700
+
+    Update Drivetrain.java
+
+[33mcommit e2607b64ac22ca4f3cc0e27eed6aa8a081ba527a[m
+Author: ROBOTER-cpu <davidzhang9692@gmail.com>
+Date:   Sun Sep 6 13:32:47 2026 -0700
+
+    Create FarAuto.java
+
+[33mcommit 8c53b804006b3109d90b7f4fe45c2bc596f3f5cf[m
+Author: RyanHoang12 <hoang7213@mydusd.org>
+Date:   Sun Sep 6 13:29:23 2026 -0700
+
+    Add CloseAuto class for autonomous pathing
+
+[33mcommit a4cf4f9fa287bb9c2e486ea2c0244bedd3e978ff[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Fri Sep 4 14:20:40 2026 -0700
+
+    Update LinearExtension.java
+
+[33mcommit b1014cec9be88a99d3a98a270af5859273425ba1[m
+Author: Orange X <alex.xu202208@gmail.com>
+Date:   Thu Sep 3 22:29:27 2026 -0700
+
+    Add LinearExtension class for motor control
+
+[33mcommit 80918a4a682b85f9862df38df767cbdd86ebc1c7[m
+Author: sharpfacerobotics <sharpfacerobotics@gmail.com>
+Date:   Sun Aug 30 14:39:34 2026 -0700
+
+    Add comment to change to LinearOpMode
+    
+    Added a comment to remind to change to LinearOpMode.
+
+[33mcommit 1c7d19ceaa222a4726b676e1653e3c0e98d1ca7d[m
+Author: sharpfacerobotics <sharpfacerobotics@gmail.com>
+Date:   Sun Aug 30 14:38:42 2026 -0700
+
+    Update TeleOp name and group in CompTeleopBlue
+
+[33mcommit 607ef902b46228d8c45bce43f16380ef02e73292[m
+Author: sharpfacerobotics <sharpfacerobotics@gmail.com>
+Date:   Sun Aug 30 14:38:27 2026 -0700
+
+    Add CompTeleopRed class for competition teleop mode
+
+[33mcommit c5f36421eda552f1665a7c11408090314feaf1f8[m
+Author: RyanHoang12 <hoang7213@mydusd.org>
+Date:   Sun Aug 30 14:35:55 2026 -0700
+
+    Add BaseAuto class for autonomous robot control
+
+[33mcommit 6a8ff62ebf47f55e00336e11f92050be3dd9564d[m
+Author: sharpfacerobotics <sharpfacerobotics@gmail.com>
+Date:   Sun Aug 30 14:35:47 2026 -0700
+
+    Add CompTeleopBlue teleop mode implementation
+
+[33mcommit a4a4d237d0858b89853138e00ae4e766b326221c[m
+Author: sharpfacerobotics <sharpfacerobotics@gmail.com>
+Date:   Sun Aug 30 14:04:58 2026 -0700
+
+    Create Vision.java
+
+[33mcommit 8531363c65d87479069a45e5c40b44bba1b359de[m
+Author: sharpfacerobotics <sharpfacerobotics@gmail.com>
+Date:   Sun Aug 30 13:16:19 2026 -0700
+
+    Add RobotHardware class for robot configuration
+
+[33mcommit 3e74dbe43a1310edadbb09aaf9884270f1e18751[m
+Author: sharpfacerobotics <sharpfacerobotics@gmail.com>
+Date:   Sun Aug 30 13:13:20 2026 -0700
+
+    Add PoseStorage class for current robot pose
+
+[33mcommit 49b8ee6d0e83c1c1b1491062ea51f8d2bff131d8[m
+Author: sharpfacerobotics <sharpfacerobotics@gmail.com>
+Date:   Sun Aug 30 13:12:53 2026 -0700
+
+    Add MotionProfile class for trajectory calculations
+
+[33mcommit da2043d04067e28cfe833a6160dd72bca07a9a56[m
+Author: sharpfacerobotics <sharpfacerobotics@gmail.com>
+Date:   Sun Aug 30 13:06:22 2026 -0700
+
+    Add Intake class for robot control
+
+[33mcommit 2bbbe4e6d299be1527e3335fffeba3bd0dfc2567[m
+Author: sharpfacerobotics <sharpf
