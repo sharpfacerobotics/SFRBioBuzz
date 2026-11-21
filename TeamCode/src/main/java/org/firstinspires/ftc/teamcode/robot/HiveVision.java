@@ -20,6 +20,9 @@ import java.util.ArrayList;
 public class HiveVision {
     public int id;
     public double tx;
+    public double ty;
+    public static double TY_THRESHOLD = 0.0;
+    public boolean hiveTipped = false;
     public boolean isGardenSide = false;
     public String tipState;
     public double distance;
@@ -29,6 +32,17 @@ public class HiveVision {
     public HiveVision(RobotHardware robot) {
         this.robot = robot;
 
+    }
+
+    public boolean checkHiveTipped() {
+        LLResult result = robot.limelight.getLatestResult();
+        if (result != null && result.isValid() && (!result.getFiducialResults().isEmpty() || result.getTa() > 0)) {
+            ty = result.getTy();
+            hiveTipped = ty > TY_THRESHOLD;
+        } else {
+            hiveTipped = false;
+        }
+        return hiveTipped;
     }
     public void initAprilTag(HardwareMap hardwareMap) {
 

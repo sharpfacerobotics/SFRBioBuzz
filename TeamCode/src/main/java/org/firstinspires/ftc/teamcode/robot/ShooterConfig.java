@@ -41,12 +41,16 @@ public class ShooterConfig {
                     newDist[1] / distance};
         }
 
+        // Use Limelight heading if available to point turret at AprilTags on the hive
+        if (!Double.isNaN(targetLLHeading) && targetLLHeading != 0.0) {
+            double rad = Math.toRadians(targetLLHeading);
+            dirc = new double[] { Math.cos(rad), Math.sin(rad) };
+        }
+
         double magnitude = distToVel.get(distance);
-        /*
-        if (averageTa != 0.0) {
+        if (averageTa > 0.0) {
             magnitude = 0.9 * (distToVel.get(distance)) + 0.1 * (apriltagTaToVel.get(averageTa));
         }
-        */
 
         currentRobotHeading = currRobotHeading;
         currentRobotAngularVel = robotAngularVelocity;

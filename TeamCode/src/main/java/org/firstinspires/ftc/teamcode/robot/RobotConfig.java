@@ -23,11 +23,6 @@ public class RobotConfig {
 
     // Launcher and hood hardware
     public static final String LAUNCH_MOTOR = "launch_motor";
-    public static final String HOOD_GAP_SERVO1 = "gap_servo_1";
-    public static final String HOOD_GAP_SERVO2 = "gap_servo_2";
-    public static final String HOOD_GAP_SERVO_1 = "hood_gap_servo_1";
-    public static final String HOOD_GAP_SERVO_2 = "hood_gap_servo_2";
-    public static final String HOOD_ANGLE_SERVO = "hood_servo";
     public static final String PRE_SHOOTER_BEAM_BREAK = "pre_shooter_beam_break";
     public static final String PRE_SHOOTER_BEAM = "pre_shooter_beam";
 

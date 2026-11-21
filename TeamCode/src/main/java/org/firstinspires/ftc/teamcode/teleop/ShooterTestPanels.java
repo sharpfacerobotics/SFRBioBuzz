@@ -38,7 +38,7 @@ public class ShooterTestPanels extends OpMode {
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
 
         PanelsConfigurables.INSTANCE.refreshClass(
-                FlywheelPFTuningPanels.class
+                ShooterTestPanels.class
         );
     }
 

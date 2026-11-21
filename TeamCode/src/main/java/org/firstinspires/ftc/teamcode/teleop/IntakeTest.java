@@ -53,7 +53,7 @@ public class IntakeTest extends OpMode {
         trigger.updateFlick(gamepad2.a);
 
     }
-    private static double applyDeadband(double value) {
+    public static double applyDeadband(double value) {
         return Math.abs(value) < RobotConfig.STICK_DEADBAND ? 0.0 : value;
     }
 }

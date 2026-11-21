@@ -28,6 +28,7 @@ public class CompTeleop extends OpMode {
     private static final String NECTAR = "NECTAR";
     public static String ALLIANCE_COLOR = "blue";
     public static final double TURRET_DEADZONE_CM = 28;
+    public static double TY_THRESHOLD = 0.0; // Adjustable threshold for hive tip detection
 
     private final RobotHardware robot = new RobotHardware();
     private final ElapsedTime runtime = new ElapsedTime();
@@ -43,6 +44,7 @@ public class CompTeleop extends OpMode {
     private Turret turret;
     private ShooterConfig shooterConfig;
     private HiveVision hiveVision;
+    public boolean hiveTipped = false;
     public static String selectedElement = POLLEN;
     private boolean lastPollenButton;
     private int triggerCounter = 0;
@@ -103,6 +105,7 @@ public class CompTeleop extends OpMode {
         double targetLLHeading = Double.NaN;
         boolean hasVisionTarget = false;
         double visionTx = 0.0;
+        double visionTy = 0.0;
 
         if (robot.limelight != null) {
             LLResult llResult = robot.limelight.getLatestResult();
@@ -111,8 +114,17 @@ public class CompTeleop extends OpMode {
                 if (!fiducials.isEmpty() || llResult.getTa() > 0) {
                     hasVisionTarget = true;
                     visionTx = llResult.getTx();
+                    visionTy = llResult.getTy();
                     hiveVision.tx = visionTx;
+                    hiveVision.ty = visionTy;
                     targetLLHeading = ShooterConfig.currentRobotHeading + visionTx;
+
+                    // If AprilTag appears above the threshold, hiveTipped is true; otherwise false
+                    hiveTipped = visionTy > TY_THRESHOLD;
+                    hiveVision.hiveTipped = hiveTipped;
+                } else {
+                    hiveTipped = false;
+                    hiveVision.hiveTipped = false;
                 }
                 averageTa = hiveVision.getAverageTa();
                 hiveVision.updateRead(ALLIANCE_COLOR);
@@ -137,6 +149,8 @@ public class CompTeleop extends OpMode {
         }
 
         telemetry.addData("Run time", runtime.toString());
+        telemetry.addData("Hive Tipped", hiveTipped);
+        telemetry.addData("Limelight ty / Threshold", "%.2f / %.2f", visionTy, TY_THRESHOLD);
         telemetry.addData("Limelight Target", hasVisionTarget ? "LOCKED (tx: %.2f deg)" : "NO TARGET", visionTx);
         if (hiveVision.getHiveTipState() != null) {
             telemetry.addData("Hive Tip State", hiveVision.getHiveTipState());

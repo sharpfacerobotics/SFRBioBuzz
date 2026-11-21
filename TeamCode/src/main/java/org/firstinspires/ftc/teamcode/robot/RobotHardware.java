@@ -116,9 +116,7 @@ public class RobotHardware {
     }
 
     public void initHood(HardwareMap hardwareMap) {
-        hoodAngleServo = hardwareMap.get(Servo.class, RobotConfig.HOOD_ANGLE_SERVO);
-        hoodGapServo1 = hardwareMap.get(Servo.class, RobotConfig.HOOD_GAP_SERVO1);
-        hoodGapServo2 = hardwareMap.get(Servo.class, RobotConfig.HOOD_GAP_SERVO2);
+        // hood servos removed from config
     }
 
     public void initTurret(HardwareMap hardwareMap) {
