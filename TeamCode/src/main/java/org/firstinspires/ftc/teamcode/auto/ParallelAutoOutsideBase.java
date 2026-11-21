@@ -171,7 +171,7 @@ public abstract class ParallelAutoOutsideBase extends OpMode {
 
         double targetVel = Math.hypot(ShooterConfig.elementVelocity[0],
                 ShooterConfig.elementVelocity[1]);
-        launcher1.setLauncher(targetVel);
+        launcher1.setLauncher(1430);
         intake.setIntakePower(intakeWanted ? -1.0 : 0.0);
         if (triggerWanted) {
             trigger.runTrigger(RobotConfig.TRIGGER_FEED_POWER);

@@ -35,6 +35,7 @@ public abstract class ParallelAutoInsideBase extends OpMode {
     protected Pose preFlowerPt      = p.of(59.0813, 113.9791, 90);
     protected Pose getFlowerPt        = p.of(46.8168, 130.1258, 88.8745);
     protected Pose getFlowerPtCtrl = p.of(46.3706, 107.4109, 0);
+    protected Pose flowerShoot = p.of(46.3731, 125.767, 280);
     protected Pose park        = p.of(46.32, 117.503, 87.746);
 
     private RobotHardware robot;
@@ -52,7 +53,8 @@ public abstract class ParallelAutoInsideBase extends OpMode {
 
     private Path startToPreFlower() { return Paths.line(start, preFlowerPt).linear(start, preFlowerPt); }
     private Path preFlowerToFlower() { return Paths.curve(preFlowerPt, getFlowerPtCtrl, getFlowerPt).linear(preFlowerPt, getFlowerPt); }
-    private Path flowerToPark() { return Paths.line(getFlowerPt, park).linear(getFlowerPt, park); }
+    private Path flowerToFlowerShoot() { return Paths.line(getFlowerPt, flowerShoot).linear(getFlowerPt, flowerShoot); }
+    private Path flowerShootToPark() {return Paths.line(flowerShoot, park).linear(flowerShoot, park);}
 
     // ---------------- Commands (Ivy Command Builder API) ----------------
 
@@ -119,8 +121,9 @@ public abstract class ParallelAutoInsideBase extends OpMode {
                 drivetrain.followPath(startToPreFlower()),
                 run(() -> intake.lowerRamp()),           // deploy the flower ramp after path 1
                 drivetrain.followPath(preFlowerToFlower()),
+                drivetrain.followPath(flowerToFlowerShoot()),
                 shootCycleForce(),
-                drivetrain.followPath(flowerToPark()),
+                drivetrain.followPath(flowerShootToPark()),
                 run(() -> intakeWanted = false),
                 shootCycle()                             // 4000 ms: intake + trigger throughout; flicker after 3000 ms
         );
@@ -165,7 +168,7 @@ public abstract class ParallelAutoInsideBase extends OpMode {
 
         double targetVel = Math.hypot(ShooterConfig.elementVelocity[0],
                 ShooterConfig.elementVelocity[1]);
-        launcher1.setLauncher(targetVel);
+        launcher1.setLauncher(1390);
         intake.setIntakePower(intakeWanted ? -1.0 : 0.0);
         if (triggerWanted) {
             trigger.runTrigger(RobotConfig.TRIGGER_FEED_POWER);
