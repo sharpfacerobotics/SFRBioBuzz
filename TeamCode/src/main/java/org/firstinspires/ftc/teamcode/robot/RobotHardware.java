@@ -47,6 +47,7 @@ public class RobotHardware {
     public DcMotor   backRightMotor   = null;
     public Servo flowerRampServoLeft;
     public Servo flowerRampServoRight;
+    public Servo flicker;
 
     public GoBildaPinpointDriver pinpoint;
     //public Storage storage;
@@ -67,7 +68,7 @@ public class RobotHardware {
         initIntakeTransferTrigger(hardwareMap);
         initFlowerRamp(hardwareMap);
         //initHood(hardwareMap);
-        //initTurret(hardwareMap);
+        initTurret(hardwareMap);
     }
 
     // Kept out of init() so OpModes that only spin the flywheel don't need these in the config
@@ -110,7 +111,7 @@ public class RobotHardware {
         intakeMotor = hardwareMap.get(DcMotor.class, "intake_motor");
         triggerMotor = hardwareMap.get(DcMotor.class, "trigger_motor");
         intakeMotor.setDirection(DcMotor.Direction.REVERSE);
-
+        flicker = hardwareMap.get(Servo.class, "flicker_servo");
         triggerMotor.setDirection(DcMotor.Direction.FORWARD);
     }
 
@@ -126,7 +127,7 @@ public class RobotHardware {
         turretServo = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO_NAME_1);
         turretServo.setDirection(CRServo.Direction.FORWARD);
         turretEncoder = hardwareMap.get(DcMotorEx.class, RobotConfig.TRIGGER_MOTOR); // since its plugged into the trigger motor's encoder slot
-        //turretHallEffect = hardwareMap.get(TouchSensor.class, RobotConfig.TURRET_HALL);
+        turretHallEffect = hardwareMap.get(TouchSensor.class, RobotConfig.TURRET_HALL);
         //preShooterBeamBreak = hardwareMap.get(DigitalChannel.class, RobotConfig.PRE_SHOOTER_BEAM_BREAK);
         //preShooterBeamBreak.setMode(DigitalChannel.Mode.INPUT);
     }

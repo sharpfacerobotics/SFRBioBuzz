@@ -23,68 +23,47 @@ import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
 import org.firstinspires.ftc.teamcode.robot.Turret;
 
-/**
- * ParallelAutoInsideBase: shoot preload, drive up the middle, hook, back into the corner, shoot.
- * Driven by Pedro's follower and Ivy (Command Builder API). Needs Constants.create() to build a
- * Follower with TUNED foresightConfig (see Constants.java). The flywheel runs the whole auto.
- * Uses the project's existing Turret class.
- */
 @Autonomous(name = "Parallel Auto Inside Base", group = "Auto")
 public class ParallelAutoInsideBase extends OpMode {
 
     // ---------------- Shooting ----------------
     protected static final String ALLIANCE = "red";
     private static final long SHOOT_CYCLE_MS = 4000;
-    private static final long SPINUP_MS = 1000;
+    private static final long SHOOTING3_MS = 3000; // delay before the flicker starts cycling
 
     // ---------------- Route (from the visualizer) ----------------
     private final PoseFactory p = PoseFactory.degrees();
     protected final Pose start         = p.of(58.6072, 10.1332, 90);
-    protected final Pose path1End      = p.of(59.0813, 113.9791, 90);
-    protected final Pose point2        = p.of(46.8168, 130.1258, 88.8745);
-    protected final Pose point2Control1 = p.of(46.3706, 107.4109, 0);
-    protected final Pose point3        = p.of(46.32, 117.503, 87.746);
-    protected final Pose point4        = p.of(13.1001, 114.4537, 5.2446);
+    protected final Pose preFlowerPt      = p.of(59.0813, 113.9791, 90);
+    protected final Pose getFlowerPt        = p.of(46.8168, 130.1258, 88.8745);
+    protected final Pose getFlowerPtCtrl = p.of(46.3706, 107.4109, 0);
+    protected final Pose park        = p.of(46.32, 117.503, 87.746);
 
     private RobotHardware robot;
     private Drivetrain drivetrain;
-    private Follower follower;
     private Intake intake;
     private Trigger trigger;
     private Launcher launcher1;
     private Turret turret;
     private ShooterConfig shooterConfig;
 
-    // Written by Ivy commands, applied every loop
-    private boolean flywheelOn = false;
     private boolean intakeWanted = false;
     private boolean triggerWanted = false;
+    private boolean flickerWanted = false;
 
-    private Path path1() { return Paths.line(start, path1End).linear(start, path1End); }
-    private Path path2() { return Paths.curve(path1End, point2Control1, point2).tangent(); }
-    private Path path3() { return Paths.line(point2, point3).reverseTangent(); }
-    private Path path4() { return Paths.line(point3, point4).reverseTangent(); }
+    private Path startToPreFlower() { return Paths.line(start, preFlowerPt).linear(start, preFlowerPt); }
+    private Path preFlowerToFlower() { return Paths.curve(preFlowerPt, getFlowerPtCtrl, getFlowerPt).linear(preFlowerPt, getFlowerPt); }
+    private Path flowerToPark() { return Paths.line(getFlowerPt, park).linear(getFlowerPt, park); }
 
     // ---------------- Commands (Ivy Command Builder API) ----------------
 
-    /** Follow a Pedro path; done when the follower is no longer busy. */
-    private Command followPath(Path path) {
-        return Command.build()
-                .setStart(() -> follower.follow(path))
-                .setExecute(() -> {
-                    // follower.update() runs in loop()
-                })
-                .setDone(() -> !follower.isBusy());
-    }
 
-    /** One-shot command: runs the action once, then finishes immediately. */
     private Command run(Runnable action) {
         return Command.build()
                 .setStart(action)
                 .setDone(() -> true);
     }
 
-    /** Flywheel is already running; trigger + intake start after the spinup window. */
     private Command shootCycle() {
         final ElapsedTime shootTimer = new ElapsedTime(); // each call gets its own timer
         return Command.build()
@@ -92,30 +71,57 @@ public class ParallelAutoInsideBase extends OpMode {
                     shootTimer.reset();
                     intakeWanted = false;
                     triggerWanted = false;
+                    flickerWanted = false;
                 })
                 .setExecute(() -> {
-                    boolean feeding = shootTimer.milliseconds() >= SPINUP_MS; // we shouldnt need this if we use a smart trigger, specifically the fire method which first chekcs that the flywheel and turret configuration in within an allowed range
-                    intakeWanted = feeding;
-                    triggerWanted = feeding;
+                    boolean goodConfig = turret.goodTurretConfig() && launcher1.goodShooterConfig();
+                    boolean feeding = shootTimer.milliseconds() >= SHOOTING3_MS;
+                    intakeWanted = goodConfig;
+                    triggerWanted = goodConfig;
+                    flickerWanted = feeding && goodConfig;
                 })
                 .setDone(() -> shootTimer.milliseconds() >= SHOOT_CYCLE_MS)
                 .setEnd(endCondition -> {
                     intakeWanted = false;
                     triggerWanted = false;
+                    flickerWanted = false;
+                });
+    }
+
+    private Command shootCycleForce() {
+        final ElapsedTime shootTimer = new ElapsedTime(); // each call gets its own timer
+        return Command.build()
+                .setStart(() -> {
+                    shootTimer.reset();
+                    intakeWanted = false;
+                    triggerWanted = false;
+                    flickerWanted = false;
+                })
+                .setExecute(() -> {
+                    boolean feeding = shootTimer.milliseconds() >= SHOOTING3_MS;
+                    intakeWanted = true;
+                    triggerWanted = true;
+                    flickerWanted = feeding;
+                })
+                .setDone(() -> shootTimer.milliseconds() >= SHOOT_CYCLE_MS)
+                .setEnd(endCondition -> {
+                    intakeWanted = false;
+                    triggerWanted = false;
+                    flickerWanted = false;
                 });
     }
 
     private Command autoRoutine() {
         return sequential(
-                shootCycle(),                            // 5000 ms: 1000 spinup, then trigger + intake
+                shootCycle(),                            // 4000 ms: intake + trigger throughout; flicker after 3000 ms
                 run(() -> intakeWanted = true),          // intake for the entire route
-                followPath(path1()),
+                drivetrain.followPath(startToPreFlower()),
                 run(() -> intake.lowerRamp()),           // deploy the flower ramp after path 1
-                followPath(path2()),
-                followPath(path3()),
-                followPath(path4()),
+                drivetrain.followPath(preFlowerToFlower()),
+                shootCycleForce(),
+                drivetrain.followPath(flowerToPark()),
                 run(() -> intakeWanted = false),
-                shootCycle()                             // 5000 ms: 1000 spinup, then trigger + intake
+                shootCycle()                             // 4000 ms: intake + trigger throughout; flicker after 3000 ms
         );
     }
 
@@ -128,52 +134,51 @@ public class ParallelAutoInsideBase extends OpMode {
 
         drivetrain = new Drivetrain(robot);
         drivetrain.init(hardwareMap);            // builds the follower via Constants.create()
-        follower = drivetrain.follower;
-        follower.setPose(start);
-        follower.update();
+        drivetrain.follower.setPose(start);
+        drivetrain.follower.update();
 
         intake = new Intake(robot);
         trigger = new Trigger(robot);
         launcher1 = new Launcher(robot);
         turret = new Turret(robot);
         shooterConfig = new ShooterConfig();
+        trigger.updateFlick(false);
+        intake.retractRamp();
     }
 
     @Override
     public void start() {
-        flywheelOn = true;                       // flywheel runs from here to the end of the auto
         schedule(autoRoutine());
     }
 
     @Override
     public void loop() {
-        follower.update();
+        drivetrain.follower.update();
 
-        // Vector to nearest hive -> RPM from your LUT, then aim the turret
-        Pose pose = follower.pose();
+        // Vector to nearest hive -> RPM from LUT, then aim the turret
+        Pose pose = drivetrain.follower.pose();
         double[] toHive = drivetrain.getPedroDistanceToHive(pose, ALLIANCE);
-        shooterConfig.calculateShootingConfig(0.0, toHive, new double[]{0, 0}, 0.0,
+        shooterConfig.calculateShootingConfig(0.0, toHive, drivetrain.getRobotTranslationalVelocity(), 0.0,
                 drivetrain.getRobotHeading(), drivetrain.getRobotAngularVelocity());
         turret.updateTurret();
 
-        if (flywheelOn) {
-            double targetVel = Math.hypot(ShooterConfig.elementVelocity[0],
-                    ShooterConfig.elementVelocity[1]);
-            launcher1.setLauncher(targetVel);
-        }
+        double targetVel = Math.hypot(ShooterConfig.elementVelocity[0],
+                ShooterConfig.elementVelocity[1]);
+        launcher1.setLauncher(targetVel);
         intake.updateIntake(intakeWanted, false, false);
         if (triggerWanted) {
             trigger.runTrigger(RobotConfig.TRIGGER_FEED_POWER);
         } else {
             trigger.stopFiring();
         }
+        trigger.updateFlick(flickerWanted);
 
         Scheduler.execute();
 
         telemetry.addData("x", pose.x());
         telemetry.addData("y", pose.y());
         telemetry.addData("heading", drivetrain.getRobotHeading());
-        telemetry.addData("follower busy", follower.isBusy());
+        telemetry.addData("follower busy", drivetrain.follower.isBusy());
         telemetry.update();
     }
 
@@ -181,6 +186,8 @@ public class ParallelAutoInsideBase extends OpMode {
     public void stop() {
         intake.updateIntake(false, false, false);
         trigger.stopFiring();
+        trigger.forceFlickDown();
+        intake.retractRamp();
         robot.launchMotor1.setPower(0);
         robot.launchMotor2.setPower(0);
     }

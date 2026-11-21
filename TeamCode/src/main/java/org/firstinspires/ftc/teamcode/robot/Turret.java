@@ -45,7 +45,8 @@ public class Turret {
     public enum TurretState {
         LOCALIZING,
         AIMING,
-        UNWINDING
+        UNWINDING,
+        MANUAL
     }
     private TurretState turretState = TurretState.LOCALIZING;
     public Turret(RobotHardware robot) {
@@ -94,6 +95,8 @@ public class Turret {
                 break;
             case UNWINDING:
                 //emergencyUnWind(true, deltaTime); // true doesnt matter here
+                break;
+            case MANUAL:
                 break;
         }
 
@@ -264,6 +267,19 @@ public class Turret {
             power = 0;
         }
         robot.turretServo.setPower(power);
+    }
+
+    public void setManualTurret() {
+        turretState = TurretState.MANUAL;
+    }
+    public void setAutoTurret() {
+        turretState = TurretState.AIMING;
+    }
+    public void manualSetPower(double power) {
+        turretServo.setPower(power);
+    }
+    public void manualSetPowerSafe(double power) {
+        setSafePower(power);
     }
 
     // if the tick is within the allowed range
