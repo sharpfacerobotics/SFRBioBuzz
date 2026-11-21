@@ -130,7 +130,7 @@ public class RobotConfig {
     public static final double MAX_LAUNCH_POWER = 0.945;
     public static double FLYWHEEL_VELOCITY_TOLERANCE = 20;
     public static final double FLICKER_DOWN_POS = 0.5;
-    public static final double FLICKER_UP_POS = 0.545;
+    public static final double FLICKER_UP_POS = 0.57;
 
 
     // Hood and compression

@@ -31,7 +31,8 @@ public class Trigger {
         boolean inGoodRange = goodShooterConfig && goodTurretConfig;
 
         if (inGoodRange) {
-            robot.triggerMotor.setPower(RobotConfig.TRIGGER_FEED_POWER);
+            //robot.triggerMotor.setPower(RobotConfig.TRIGGER_FEED_POWER);
+            robot.triggerMotor.setVelocity(1500);
         } else {
             robot.triggerMotor.setPower(0);
         }
@@ -56,7 +57,8 @@ public class Trigger {
         }
 
         if (pulsing) {
-            robot.triggerMotor.setPower(RobotConfig.TRIGGER_FEED_POWER);
+            //robot.triggerMotor.setPower(RobotConfig.TRIGGER_FEED_POWER);
+            robot.triggerMotor.setVelocity(1500);
         } else {
             robot.triggerMotor.setPower(0);
         }

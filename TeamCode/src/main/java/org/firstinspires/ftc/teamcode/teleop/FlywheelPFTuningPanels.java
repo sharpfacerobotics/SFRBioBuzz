@@ -41,6 +41,10 @@ public class FlywheelPFTuningPanels extends OpMode {
                 FlywheelPFTuningPanels.class
         );
     }
+    @Override
+    public void start() {
+        trigger.forceFlickDown();
+    }
 
     @Override
     public void loop() {

@@ -40,6 +40,10 @@ public class IntakeTest extends OpMode {
         if (gamepad2.bWasPressed()) {
             counter += 1;
         }
+
+
+
+
         if (counter % 2 == 1) {
             intake.lowerRamp();
         } else {

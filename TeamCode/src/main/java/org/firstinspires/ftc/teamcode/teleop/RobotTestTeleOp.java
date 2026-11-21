@@ -70,6 +70,7 @@ public class RobotTestTeleOp extends OpMode {
     @Override
     public void start() {
         runtime.reset();
+        trigger.forceFlickDown();
         drivetrain.follower.setPose(startPose);
     }
 

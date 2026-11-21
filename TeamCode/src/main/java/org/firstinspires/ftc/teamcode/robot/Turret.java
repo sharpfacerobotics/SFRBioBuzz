@@ -21,6 +21,7 @@ public class Turret {
     private double lastPos = 0.0;
     private double power = 0.0;
 
+    private double localizePow = 0.2;
     private double localizeDx = 10;
     private double zeroOffset = 0;
     private double startTicks;
@@ -36,11 +37,12 @@ public class Turret {
     }
 
     private enum LocalizeState {
+        OFFSET,
         NEGATIVE,
         UNDEFINED,
         POSITIVE
     }
-    private LocalizeState localizeState = LocalizeState.NEGATIVE;
+    private LocalizeState localizeState = LocalizeState.OFFSET;
     private double goalHeading;
     public enum TurretState {
         LOCALIZING,
@@ -53,7 +55,7 @@ public class Turret {
         this.robot = robot;
         this.turretServo = robot.turretServo;
         this.turretEncoder = robot.turretEncoder;
-        hallEffectSensor = robot.hallEffectSensor;
+        hallEffectSensor = robot.turretHallEffect;
         startTicks = turretEncoder.getCurrentPosition();
     }
 
@@ -66,7 +68,7 @@ public class Turret {
 
         switch (turretState) {
             case LOCALIZING:
-                lolcalizeTurret();
+                localizeTurret();
                 break;
             case AIMING:
                 aim(deltaTime);
@@ -74,6 +76,8 @@ public class Turret {
             case UNWINDING:
                 emergencyUnWind(true, deltaTime); // true doesnt matter here
                 break;
+            case MANUAL:
+                setManualTurret();
         }
 
         lastPos = currPos;
@@ -103,20 +107,27 @@ public class Turret {
         lastPos = currPos;
     }
 
-    public void localizeTurret() {
+    public void localizeTurretOffset() {
         //use the Cow Path Problem algorithm to find the hall effect zero point
         if (!hallEffectSensor.isPressed()) {
             if (localizeDx > RobotConfig.MAX_TURRET_TICKS || -localizeDx < RobotConfig.MIN_TURRET_TICKS) {
                 localizeState = LocalizeState.UNDEFINED;
             }
             switch(localizeState) {
+                case OFFSET:
+                    if (rawPos <= startTicks - RobotConfig.TURRET_TICKS_PER_REV / 4) {
+                        localizeState = LocalizeState.NEGATIVE;
+                        break;
+                    }
+                    turretServo.setPower(-localizePow);
+                    break;
                 case NEGATIVE:
                     if (rawPos <= (startTicks - localizeDx)) {
                         localizeState = LocalizeState.POSITIVE;
                         localizeDx *= 2;
                         break;
                     }
-                    turretServo.setPower(-0.5);
+                    turretServo.setPower(-localizePow);
                     break;
                 case POSITIVE:
                     if (rawPos >= (startTicks + localizeDx)) {
@@ -124,7 +135,45 @@ public class Turret {
                         localizeDx *= 2;
                         break;
                     }
-                    turretServo.setPower(0.5);
+                    turretServo.setPower(localizePow);
+                    break;
+                case UNDEFINED:
+                    zeroOffset = startTicks;
+                    turretState = TurretState.AIMING;
+                    turretServo.setPower(0.0);
+                    break;
+            }
+        } else {
+            turretServo.setPower(0.0);
+            zeroOffset = rawPos;
+            turretState = TurretState.AIMING;
+        }
+    }
+    public void localizeTurret() {
+        //use the Cow Path Problem algorithm to find the hall effect zero point
+        if (!hallEffectSensor.isPressed()) {
+            if (localizeDx > RobotConfig.MAX_TURRET_TICKS || -localizeDx < RobotConfig.MIN_TURRET_TICKS) {
+                localizeState = LocalizeState.UNDEFINED;
+            }
+            switch(localizeState) {
+                case OFFSET:
+                    localizeState = LocalizeState.NEGATIVE;
+                    break;
+                case NEGATIVE:
+                    if (rawPos <= (startTicks - localizeDx)) {
+                        localizeState = LocalizeState.POSITIVE;
+                        localizeDx *= 2;
+                        break;
+                    }
+                    turretServo.setPower(-localizePow);
+                    break;
+                case POSITIVE:
+                    if (rawPos >= (startTicks + localizeDx)) {
+                        localizeState = LocalizeState.NEGATIVE;
+                        localizeDx *= 2;
+                        break;
+                    }
+                    turretServo.setPower(localizePow);
                     break;
                 case UNDEFINED:
                     zeroOffset = startTicks;
@@ -300,7 +349,9 @@ public class Turret {
     public double getActiveTargetTicks() {
         return activeTargetTicks;
     }
+    public void resetTurret() {
 
+    }
     public void stopTurret() {
         robot.turretServo.setPower(0.0);
     }

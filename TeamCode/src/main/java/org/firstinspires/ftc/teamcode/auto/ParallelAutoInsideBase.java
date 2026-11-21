@@ -33,11 +33,11 @@ public class ParallelAutoInsideBase extends OpMode {
 
     // ---------------- Route (from the visualizer) ----------------
     private final PoseFactory p = PoseFactory.degrees();
-    protected final Pose start         = p.of(58.6072, 10.1332, 90);
-    protected final Pose preFlowerPt      = p.of(59.0813, 113.9791, 90);
-    protected final Pose getFlowerPt        = p.of(46.8168, 130.1258, 88.8745);
-    protected final Pose getFlowerPtCtrl = p.of(46.3706, 107.4109, 0);
-    protected final Pose park        = p.of(46.32, 117.503, 87.746);
+    protected Pose start         = p.of(58.6072, 10.1332, 90);
+    protected Pose preFlowerPt      = p.of(59.0813, 113.9791, 90);
+    protected Pose getFlowerPt        = p.of(46.8168, 130.1258, 88.8745);
+    protected Pose getFlowerPtCtrl = p.of(46.3706, 107.4109, 0);
+    protected Pose park        = p.of(46.32, 117.503, 87.746);
 
     private RobotHardware robot;
     private Drivetrain drivetrain;
@@ -85,6 +85,7 @@ public class ParallelAutoInsideBase extends OpMode {
                     intakeWanted = false;
                     triggerWanted = false;
                     flickerWanted = false;
+                    trigger.forceFlickDown();
                 });
     }
 
@@ -108,6 +109,7 @@ public class ParallelAutoInsideBase extends OpMode {
                     intakeWanted = false;
                     triggerWanted = false;
                     flickerWanted = false;
+                    trigger.forceFlickDown();
                 });
     }
 

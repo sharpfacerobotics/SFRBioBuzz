@@ -32,7 +32,7 @@ public class RobotHardware {
     // Turret
     public DcMotorEx turretEncoder;
     public TouchSensor turretHallEffect;
-    public DcMotor triggerMotor;
+    public DcMotorEx triggerMotor;
     public DigitalChannel preShooterBeamBreak;
     public CRServo turretServo;
     public CRServo turretServo1;
@@ -109,7 +109,7 @@ public class RobotHardware {
     public void initIntakeTransferTrigger(HardwareMap hardwareMap) {
         //flowerRampServo = hardwareMap.get(Servo.class, "flower_ramp_servo");
         intakeMotor = hardwareMap.get(DcMotor.class, "intake_motor");
-        triggerMotor = hardwareMap.get(DcMotor.class, "trigger_motor");
+        triggerMotor = hardwareMap.get(DcMotorEx.class, "trigger_motor");
         intakeMotor.setDirection(DcMotor.Direction.REVERSE);
         flicker = hardwareMap.get(Servo.class, "flicker_servo");
         triggerMotor.setDirection(DcMotor.Direction.FORWARD);
@@ -126,7 +126,7 @@ public class RobotHardware {
         //turretServo2 = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO_NAME_2);
         turretServo = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO_NAME_1);
         turretServo.setDirection(CRServo.Direction.FORWARD);
-        turretEncoder = hardwareMap.get(DcMotorEx.class, RobotConfig.TRIGGER_MOTOR); // since its plugged into the trigger motor's encoder slot
+        turretEncoder = hardwareMap.get(DcMotorEx.class, RobotConfig.INTAKE_MOTOR); // since its plugged into the trigger motor's encoder slot
         turretHallEffect = hardwareMap.get(TouchSensor.class, RobotConfig.TURRET_HALL);
         //preShooterBeamBreak = hardwareMap.get(DigitalChannel.class, RobotConfig.PRE_SHOOTER_BEAM_BREAK);
         //preShooterBeamBreak.setMode(DigitalChannel.Mode.INPUT);
