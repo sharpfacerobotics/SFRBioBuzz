@@ -22,7 +22,7 @@ public class RobotTestTeleOp extends OpMode {
     private static final String POLLEN = "POLLEN";
     private static final String NECTAR = "NECTAR";
     public static String ALLIANCE_COLOR = "blue";
-    public static final double TURRET_DEADZONE_CM = 28;
+    public static final double TURRET_DEADZONE_IN = 16;
 
     private final RobotHardware robot = new RobotHardware();
     private final ElapsedTime runtime = new ElapsedTime();
@@ -44,7 +44,7 @@ public class RobotTestTeleOp extends OpMode {
     private boolean lastTurretZeroButton;
     private boolean lastTurretModeButton;
     private boolean triggerWasPressed = false;
-    private boolean manualTurret = true;
+    private boolean manualTurret = false;
     private int counter = 0;
     private final Pose startPose = poseFactory.of(132.75, 133, 0);
 
@@ -69,6 +69,7 @@ public class RobotTestTeleOp extends OpMode {
 
     @Override
     public void start() {
+        turret.restartTimer();
         runtime.reset();
         trigger.forceFlickDown();
         drivetrain.follower.setPose(startPose);
@@ -91,7 +92,7 @@ public class RobotTestTeleOp extends OpMode {
         double dist = Math.hypot(drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(),"blue")[0], drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(),"blue")[1]);
         if (manualTurret) {
             turret.manualSetPower(squareWithSign(gamepad2.left_stick_y));
-        } else if (dist > TURRET_DEADZONE_CM) {
+        } else if (dist > TURRET_DEADZONE_IN) {
             turret.updateTurret();
         }
 
@@ -129,7 +130,7 @@ public class RobotTestTeleOp extends OpMode {
         drivetrain.drive(axial, lateral, yaw);
 
         if (gamepad1.a || gamepad2.right_trigger > 0.1) {
-            intake.setIntakePower(1.0);
+            intake.setIntakePower(-1.0);
         } else if (gamepad1.x) {
             intake.emergencyOuttake();
         } else {

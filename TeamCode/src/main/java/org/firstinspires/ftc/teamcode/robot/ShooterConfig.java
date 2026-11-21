@@ -8,13 +8,13 @@ public class ShooterConfig {
     public static double currentRobotAngularVel;
     public static double[] elementVelocity = {0, 1200, 0.9, 0.95}; //[double x, double y, double hoodPollenAngle, double hoodNectarAngle]
     public static double[] distance = {
-        20, 43, 46, 52, 66 // 66 and 1600 WORKS SO WELL, others cant say the same
+        0, 37, 51, 56, 71
     };
     public static double[] apriltagTa = {
         0, 0.2, 0.4, 0.6, 0.7 //PLACEHOLDER
     };
     public static double[] velocity = {
-        1470, 1480, 1490, 1510, 1550
+        1390, 1390, 1430, 1475, 1580
     };
     public static double[] pollenHoodAngle = {
         0.9, 0.85, 0.8, 0.75, 0.73

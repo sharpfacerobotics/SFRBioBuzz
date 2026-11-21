@@ -110,7 +110,7 @@ public class RobotHardware {
         //flowerRampServo = hardwareMap.get(Servo.class, "flower_ramp_servo");
         intakeMotor = hardwareMap.get(DcMotor.class, "intake_motor");
         triggerMotor = hardwareMap.get(DcMotorEx.class, "trigger_motor");
-        intakeMotor.setDirection(DcMotor.Direction.REVERSE);
+        intakeMotor.setDirection(DcMotor.Direction.FORWARD);
         flicker = hardwareMap.get(Servo.class, "flicker_servo");
         triggerMotor.setDirection(DcMotor.Direction.FORWARD);
     }

@@ -21,7 +21,7 @@ public class FlywheelPFTuningPanels extends OpMode {
     private Trigger trigger =  new Trigger(robot);
     private TelemetryManager panelsTelemetry;
 
-    public static double velocity = 1600;
+    public static double velocity = 1390;
 
     private Launcher launcher;
 

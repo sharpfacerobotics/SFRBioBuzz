@@ -107,29 +107,34 @@ public class HiveVision {
 
 
     private void updateHiveTipState(String allianceColor) {
-        // checks the tip state of our alliance
-        String hiveTipState = "some_SIDE";
-        //hiveTipState is either “GARDEN_SIDE” or “OPPOSITE_GARDEN”
         robot.limelight.pipelineSwitch(0);
-
         LLResult result = robot.limelight.getLatestResult();
-
         if (result != null && result.isValid()) {
+            double gardenSideArea = 0;
+            double oppositeGardenArea = 0;
             List<LLResultTypes.FiducialResult> fiducials = result.getFiducialResults();
             for (LLResultTypes.FiducialResult fiducial : fiducials) {
                 int tagId = fiducial.getFiducialId();
-
-                if ("RED".equals(allianceColor)) {
-                    if (tagId == 30 || tagId == 31 || tagId == 32 || tagId == 33) {
-                        tipState = "OPPOSITE_GARDEN";
-                    } else tipState = "GARDEN_SIDE";
+                if ("red".equalsIgnoreCase(allianceColor)) {
+                    if (tagId >= 34 && tagId <= 37) {
+                        gardenSideArea += fiducial.getTargetArea();
+                    } else if (tagId >= 30 && tagId <= 33) {
+                        oppositeGardenArea += fiducial.getTargetArea();
+                    }
                 } else {
-                    if (tagId == 42 || tagId == 43 || tagId == 44 || tagId == 45){
-                        tipState = "OPPOSITE_GARDEN";
-                    } else tipState = "GARDEN_SIDE";
+                    if (tagId >= 42 && tagId <= 45) {
+                        gardenSideArea += fiducial.getTargetArea();
+                    } else if (tagId >= 38 && tagId <= 41) {
+                        oppositeGardenArea += fiducial.getTargetArea();
+                    }
                 }
             }
-        }else tipState = hiveTipState;
+            if (gardenSideArea > oppositeGardenArea) {
+                tipState = "GARDEN_SIDE";
+            } else if (oppositeGardenArea > gardenSideArea) {
+                tipState = "OPPOSITE_GARDEN";
+            }
+        }
     }
 
     public String getHiveTipState() {
