@@ -146,7 +146,7 @@ public class Drivetrain {
         autoDriving = true;
     }
 
-    private void manualRelocalize() {
+    public void manualRelocalize() {
         Pose currentPose = follower.pose();
         double currHeading = Math.toDegrees(currentPose.heading());
         Pose newPose = p.of(8,8,currHeading);

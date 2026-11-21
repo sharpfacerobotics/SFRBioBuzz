@@ -82,6 +82,29 @@ public class Turret {
 
         lastPos = currPos;
     }
+    public void updateTurretWOffset() {
+        double deltaTime = timer.seconds();
+        goalHeading = Math.toDegrees(Math.atan2(ShooterConfig.elementVelocity[1], ShooterConfig.elementVelocity[0]));
+        rawPos = robot.turretEncoder.getCurrentPosition();
+        currPos = rawPos - zeroOffset;
+        timer.reset();
+
+        switch (turretState) {
+            case LOCALIZING:
+                localizeTurretOffset();
+                break;
+            case AIMING:
+                aim(deltaTime);
+                break;
+            case UNWINDING:
+                emergencyUnWind(true, deltaTime); // true doesnt matter here
+                break;
+            case MANUAL:
+                setManualTurret();
+        }
+
+        lastPos = currPos;
+    }
 
     public void updateTurretVals() {
         double deltaTime = timer.seconds();
@@ -92,7 +115,6 @@ public class Turret {
 
         switch (turretState) {
             case LOCALIZING:
-                lolcalizeTurret();
                 break;
             case AIMING:
                 //aim(deltaTime);

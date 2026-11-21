@@ -5,34 +5,32 @@ import static com.pedropathing.ivy.groups.Groups.sequential;
 
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
-import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
-import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.robot.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.Intake;
 import org.firstinspires.ftc.teamcode.robot.Launcher;
+import org.firstinspires.ftc.teamcode.robot.PoseStorage;
 import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
 import org.firstinspires.ftc.teamcode.robot.Turret;
 
-@Autonomous(name = "Parallel Auto Inside Base", group = "Auto")
-public class ParallelAutoInsideBase extends OpMode {
+public abstract class ParallelAutoInsideBase extends OpMode {
 
     // ---------------- Shooting ----------------
-    protected static final String ALLIANCE = "red";
+    protected String alliance = "red";
     private static final long SHOOT_CYCLE_MS = 4000;
     private static final long SHOOTING3_MS = 3000; // delay before the flicker starts cycling
 
     // ---------------- Route (from the visualizer) ----------------
-    private final PoseFactory p = PoseFactory.degrees();
+    protected final PoseFactory p = PoseFactory.degrees();
     protected Pose start         = p.of(58.6072, 10.1332, 90);
     protected Pose preFlowerPt      = p.of(59.0813, 113.9791, 90);
     protected Pose getFlowerPt        = p.of(46.8168, 130.1258, 88.8745);
@@ -46,6 +44,7 @@ public class ParallelAutoInsideBase extends OpMode {
     private Launcher launcher1;
     private Turret turret;
     private ShooterConfig shooterConfig;
+    private final PoseStorage poseStorage = new PoseStorage();
 
     private boolean intakeWanted = false;
     private boolean triggerWanted = false;
@@ -159,22 +158,22 @@ public class ParallelAutoInsideBase extends OpMode {
 
         // Vector to nearest hive -> RPM from LUT, then aim the turret
         Pose pose = drivetrain.follower.pose();
-        double[] toHive = drivetrain.getPedroDistanceToHive(pose, ALLIANCE);
+        double[] toHive = drivetrain.getPedroDistanceToHive(pose, alliance);
         shooterConfig.calculateShootingConfig(0.0, toHive, drivetrain.getRobotTranslationalVelocity(), 0.0,
                 drivetrain.getRobotHeading(), drivetrain.getRobotAngularVelocity());
-        turret.updateTurret();
+        turret.updateTurretWOffset();
 
         double targetVel = Math.hypot(ShooterConfig.elementVelocity[0],
                 ShooterConfig.elementVelocity[1]);
         launcher1.setLauncher(targetVel);
-        intake.updateIntake(intakeWanted, false, false);
+        intake.setIntakePower(intakeWanted ? -1.0 : 0.0);
         if (triggerWanted) {
             trigger.runTrigger(RobotConfig.TRIGGER_FEED_POWER);
         } else {
             trigger.stopFiring();
         }
         trigger.updateFlick(flickerWanted);
-
+        poseStorage.updatePoseStoragePose(drivetrain.follower.pose());
         Scheduler.execute();
 
         telemetry.addData("x", pose.x());
@@ -186,6 +185,8 @@ public class ParallelAutoInsideBase extends OpMode {
 
     @Override
     public void stop() {
+        drivetrain.drive(0,0,0);
+        poseStorage.updatePoseStoragePose(drivetrain.follower.pose());
         intake.updateIntake(false, false, false);
         trigger.stopFiring();
         trigger.forceFlickDown();
