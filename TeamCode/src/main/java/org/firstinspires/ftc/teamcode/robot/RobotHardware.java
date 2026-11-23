@@ -66,7 +66,7 @@ public class RobotHardware {
         initDrivetrain(hardwareMap);
         initLaunchMotor(hardwareMap);
         initIntakeTransferTrigger(hardwareMap);
-        initFlowerRamp(hardwareMap);
+        //initFlowerRamp(hardwareMap);
         //initHood(hardwareMap);
         initTurret(hardwareMap);
     }

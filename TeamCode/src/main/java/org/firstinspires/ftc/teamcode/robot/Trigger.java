@@ -32,6 +32,7 @@ public class Trigger {
 
         if (inGoodRange) {
             //robot.triggerMotor.setPower(RobotConfig.TRIGGER_FEED_POWER);
+
             robot.triggerMotor.setVelocity(1500);
         } else {
             robot.triggerMotor.setPower(0);

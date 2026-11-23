@@ -137,11 +137,12 @@ public class Turret {
             }
             switch(localizeState) {
                 case OFFSET:
-                    if (rawPos >= startTicks + RobotConfig.TURRET_TICKS_PER_REV / 4) {
+                    if (rawPos <= startTicks - RobotConfig.TURRET_TICKS_PER_REV / 2) {
                         localizeState = LocalizeState.NEGATIVE;
+                        startTicks = rawPos;
                         break;
                     }
-                    turretServo.setPower(localizePow);
+                    turretServo.setPower(-localizePow*3);
                     break;
                 case NEGATIVE:
                     if (rawPos <= (startTicks - localizeDx)) {

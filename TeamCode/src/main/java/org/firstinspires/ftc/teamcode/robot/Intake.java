@@ -36,7 +36,6 @@ public class Intake {
     public void setIntakePower(double power) {
         apply(power);
     }
-
     /**
      * CONTINUOUS. Loop call.
      *
@@ -88,6 +87,6 @@ public class Intake {
 
     private void apply(double power) {
         robot.intakePowerCommand = -power; // Storage reads this to know which way elements move
-        robot.intakeMotor.setPower(power);
+        robot.intakeMotor.setPower(-power);
     }
 }

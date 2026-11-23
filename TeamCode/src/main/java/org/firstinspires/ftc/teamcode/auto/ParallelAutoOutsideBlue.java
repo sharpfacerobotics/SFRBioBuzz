@@ -11,6 +11,7 @@ public class ParallelAutoOutsideBlue extends ParallelAutoOutsideBase {
         garden = p.of(130.0101, 133.509, 360);
         shootGarden = p.of(105.0954, 12.8916, 130);
         park = p.of(132.8781, 44.5143, 170);
+        firstShoot = p.of(105.648, 125.7591, 270);
         parkControl = p.of(107.5149, 51.8338, 0);
     }
 }

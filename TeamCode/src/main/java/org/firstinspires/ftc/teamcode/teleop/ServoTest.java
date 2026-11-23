@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
-@Configurable
+@Disabled
 @TeleOp(name="ServoTest", group="OpMode")
 public class ServoTest extends OpMode {
     private Servo servo1;

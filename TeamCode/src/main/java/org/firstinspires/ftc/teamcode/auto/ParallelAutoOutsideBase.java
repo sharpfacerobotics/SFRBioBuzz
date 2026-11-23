@@ -42,6 +42,7 @@ public abstract class ParallelAutoOutsideBase extends OpMode {
     protected Pose shootGarden = p.of(31.5232, 118.5254, 270);
     protected Pose park = p.of(10.184, 96.062, -10);
     protected Pose parkControl = p.of(33.9851, 86.0037, 0);
+    protected Pose firstShoot = p.of(105.648, 125.7591, 270);
     private RobotHardware robot;
     private Drivetrain drivetrain;
     private Intake intake;
@@ -54,8 +55,9 @@ public abstract class ParallelAutoOutsideBase extends OpMode {
     private boolean intakeWanted = false;
     private boolean triggerWanted = false;
     private boolean flickerWanted = false;
+    private Path startToFirstShoot() { return Paths.line(start, firstShoot).linear(start, firstShoot); }
 
-    private Path startToGarden() { return Paths.line(start, garden).linear(start, garden); }
+    private Path firstShootToGarden() { return Paths.line(firstShoot, garden).linear(firstShoot, garden); }
     private Path gardenToShoot() { return Paths.line(garden, shootGarden).linear(garden, shootGarden); }
     private Path shootToPark() {
         return Paths.curve(shootGarden, parkControl, park).linear(shootGarden, park);
@@ -121,9 +123,11 @@ public abstract class ParallelAutoOutsideBase extends OpMode {
 
     private Command autoRoutine() {
         return sequential(
+
+                drivetrain.followPath(startToFirstShoot()),
                 shootCycle(),                            // 4000 ms: intake + trigger throughout; flicker after 3000 ms
                 run(() -> intakeWanted = true),          // intake for the entire route
-                drivetrain.followPath(startToGarden()),
+                drivetrain.followPath(firstShootToGarden()),
                 waitMs(500),
                 drivetrain.followPath(gardenToShoot()),
                 shootCycleForce(),
@@ -150,7 +154,6 @@ public abstract class ParallelAutoOutsideBase extends OpMode {
         turret = new Turret(robot);
         shooterConfig = new ShooterConfig();
         trigger.updateFlick(false);
-        intake.retractRamp();
     }
 
     @Override
@@ -196,7 +199,6 @@ public abstract class ParallelAutoOutsideBase extends OpMode {
         intake.updateIntake(false, false, false);
         trigger.stopFiring();
         trigger.forceFlickDown();
-        intake.retractRamp();
         robot.launchMotor1.setPower(0);
         robot.launchMotor2.setPower(0);
     }

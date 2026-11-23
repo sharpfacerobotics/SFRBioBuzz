@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.teleop;
 
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -17,6 +18,8 @@ import org.firstinspires.ftc.teamcode.robot.Turret;
 
 import java.util.ArrayDeque;
 import java.util.Queue;
+@Disabled
+
 @TeleOp(name = "Robot Test TeleOp", group = "Test")
 public class RobotTestTeleOp extends OpMode {
     private static final String POLLEN = "POLLEN";

@@ -43,7 +43,6 @@ public class CompTeleopBlue extends OpMode {
     private boolean lastTurretModeButton;
     private boolean triggerWasPressed = false;
     private boolean manualTurret = false;
-    private int counter = 0;
     private final Pose startPose = poseFactory.of(132.75, 133, 0);
 
 
@@ -97,7 +96,6 @@ public class CompTeleopBlue extends OpMode {
         }
 
 
-
         telemetry.addData("Run time", runtime.toString());
         //telemetry.addData("Turret pos", robot.turretServo.getPosition());
         telemetry.addData("Turret mode", manualTurret ? "MANUAL" : "AUTO");
@@ -130,14 +128,16 @@ public class CompTeleopBlue extends OpMode {
         drivetrain.drive(axial, lateral, yaw);
 
         if (gamepad1.a || gamepad2.right_trigger > 0.1) {
-            intake.setIntakePower(-1.0);
+            intake.setIntakePower(1.0);
         } else if (gamepad1.x) {
-            intake.emergencyOuttake();
+            intake.setIntakePower(-1.0);
         } else {
             intake.setIntakePower(0.0);
         }
         if (gamepad2.right_trigger > 0.1) {
-            trigger.runTrigger(applyDeadband(gamepad2.right_trigger));
+            trigger.fire(launcher.goodShooterConfig(), true);
+        } else if (gamepad2.y) {
+            trigger.fire(true, true);
         } else {
             trigger.runTrigger(0.0);
         }
@@ -146,14 +146,6 @@ public class CompTeleopBlue extends OpMode {
             launcher.setLauncher(1390);
         }
 
-        if (gamepad2.bWasPressed()) {
-            counter += 1;
-        }
-        if (counter % 2 == 1) {
-            intake.lowerRamp();
-        } else {
-            intake.retractRamp();
-        }
 
         trigger.updateFlick(gamepad2.a);
 

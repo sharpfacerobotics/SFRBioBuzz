@@ -12,6 +12,7 @@ public class ParallelAutoInsideBlue extends ParallelAutoInsideBase {
         getFlowerPt = p.of(93.5117, 8.481, 270);
         getFlowerPtCtrl = p.of(96.301, 18.1786, 0);
         flowerShoot = p.of(86.4379, 22.3786, 95);
+        firstShoot = p.of(82.3629, 118.7782, 270);
         park = p.of(130.912, 24.1704, 150);
     }
 }

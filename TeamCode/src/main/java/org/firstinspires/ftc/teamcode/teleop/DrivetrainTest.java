@@ -36,7 +36,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.robot.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
-
+@Disabled
 @TeleOp(name="DriveTest", group="OpMode")
 public class DrivetrainTest extends OpMode {
     private RobotHardware robot = new RobotHardware();
