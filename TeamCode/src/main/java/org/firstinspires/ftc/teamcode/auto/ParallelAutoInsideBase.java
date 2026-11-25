@@ -11,6 +11,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import static com.pedropathing.ivy.commands.Commands.*;
 
 import org.firstinspires.ftc.teamcode.robot.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.Intake;
@@ -121,13 +122,13 @@ public abstract class ParallelAutoInsideBase extends OpMode {
 
     private Command autoRoutine() {
         return sequential(
-                drivetrain.followPath(startToFirstShoot()),
+                waitMs(5000),
                 shootCycle(),                            // 4000 ms: intake + trigger throughout; flicker after 3000 ms
                 run(() -> intakeWanted = true),          // intake for the entire route
-                drivetrain.followPath(firstShootToFlowerShoot()),
-                drivetrain.followPath(flowerShootToPark()),
-                run(() -> intakeWanted = false),
-                shootCycle()                             // 4000 ms: intake + trigger throughout; flicker after 3000 ms
+                //drivetrain.followPath(firstShootToFlowerShoot()),
+                //drivetrain.followPath(flowerShootToPark()),
+                run(() -> intakeWanted = false)
+                //shootCycle()                             // 4000 ms: intake + trigger throughout; flicker after 3000 ms
         );
     }
 
@@ -170,7 +171,7 @@ public abstract class ParallelAutoInsideBase extends OpMode {
         double targetVel = Math.hypot(ShooterConfig.elementVelocity[0],
                 ShooterConfig.elementVelocity[1]);
         launcher1.setLauncher(1390);
-        intake.setIntakePower(intakeWanted ? -1.0 : 0.0);
+        intake.setIntakePower(intakeWanted ? 1.0 : 0.0);
         if (triggerWanted) {
             trigger.runTrigger(RobotConfig.TRIGGER_FEED_POWER);
         } else {

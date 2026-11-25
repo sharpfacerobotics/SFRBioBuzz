@@ -93,6 +93,8 @@ public class CompTeleopBlue extends OpMode {
             turret.updateTurretVals();
         } else if (dist > TURRET_DEADZONE_IN) {
             turret.updateTurret();
+        } else if (dist <= TURRET_DEADZONE_IN) {
+            turret.stopTurret();
         }
 
 

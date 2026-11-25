@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.robot.Intake;
 import org.firstinspires.ftc.teamcode.robot.Launcher;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
-@Disabled
+@Configurable
 @TeleOp(name="FlywheelPFTuningPanels", group="OpMode")
 public class FlywheelPFTuningPanels extends OpMode {
     public static double intakePower = 0.0;
@@ -23,6 +23,7 @@ public class FlywheelPFTuningPanels extends OpMode {
     private TelemetryManager panelsTelemetry;
 
     public static double velocity = 1390;
+    public static boolean runTrigger = false;
 
     private Launcher launcher;
 
@@ -49,7 +50,7 @@ public class FlywheelPFTuningPanels extends OpMode {
 
     @Override
     public void loop() {
-        if (gamepad1.b) {
+        if (runTrigger) {
             intakePower = 1;
             trigger.pulseFire(launcher.goodShooterConfig(), true);
         } else if (gamepad1.y) {

@@ -29,7 +29,8 @@ public class Turret {
     private double currPos = 0;
     private double rawPos;
     private double activeTargetTicks = Double.NaN;
-    private double continuousTargetHeading = Double.NaN;
+    public double continuousTargetHeading = Double.NaN;
+    public double targetTurretHeading = Double.NaN;
     private final ElapsedTime timer = new ElapsedTime();
 
     public void restartTimer() {
@@ -299,7 +300,7 @@ public class Turret {
 
     // target heading (0-360), goes to a continous encoder position that isnt limited/ teleports
     private double targetHeadingToTargetPos(double targetHeading) {
-        double targetTurretHeading = targetHeading - ShooterConfig.currentRobotHeading;
+        targetTurretHeading = targetHeading - ShooterConfig.currentRobotHeading;
         if (Double.isNaN(continuousTargetHeading)) {
             continuousTargetHeading = Math.IEEEremainder(targetTurretHeading, 360.0);
         } else {
