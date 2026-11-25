@@ -18,7 +18,6 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
 import org.firstinspires.ftc.teamcode.robot.Turret;
 
-@Disabled
 @TeleOp(name = "TurretTuning", group = "OpMode")
 public class TurretTuning extends OpMode {
     public static double targetHeadingDegrees = 0.0;

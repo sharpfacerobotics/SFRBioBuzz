@@ -20,9 +20,11 @@ public class Launcher {
      */
     private RobotHardware robot;
     public static double BASE_FLYWHEEL_RVEL = 1400;
-    public static double kP = 0.0083;
-    public static double kF = 0.0004555;
-    public static double VOLTAGE_COMPENSATION_REDUCTION_FACTOR = 0.98;
+    public static double OVERLOAD_ERROR = 40;
+    public static double kP = 0.0015;
+    public static double kF = 0.000392;
+    public static double kS = 0.08;
+    public static double VOLTAGE_COMPENSATION_REDUCTION_FACTOR = 0.965;
     private double targetVel;
     private double currVel1;
     public double pow1;
@@ -180,10 +182,15 @@ public class Launcher {
     }
 
     private void setVelocityPF() {
+        double error = targetVel - currVel1;
         if (flywheelState == FlywheelState.IDLE) {
             pow1 = RobotConfig.LAUNCH_PF_F * BASE_FLYWHEEL_RVEL + RobotConfig.LAUNCH_PF_P * (BASE_FLYWHEEL_RVEL - currVel1);
         } else if (flywheelState == FlywheelState.PF_CONTROLLED) {
-            pow1 = kF * targetVel + kP * (targetVel - currVel1);
+            if (error > OVERLOAD_ERROR) {
+                setVelocityBang();
+            } else {
+                pow1 = kF * targetVel + kP * (targetVel - currVel1) + kS;
+            }
         }// else if (flywheelState == FlywheelState.NO_TOLERANCE || flywheelState == FlywheelState.LINGERING_STRICT) {
         //    pow1 = RobotConfig.LAUNCH_PF_F * targetVel + 0.5 * Math.max((targetVel - currVel1), 0);
         //}

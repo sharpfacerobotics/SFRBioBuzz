@@ -200,12 +200,12 @@ public class Drivetrain {
         double[] Hive2 = {0.0, 0.0};
 
         if (allianceColor.equals("red")){
-            Hive1 = new double[] {58.746, 68}; // close red shoot
-            Hive2 = new double[] {58.746, 74};
+            Hive1 = new double[] {58, 58}; // close red shoot
+            Hive2 = new double[] {58, 84};
         }
         else{
-            Hive1 = new double[] {84, 68}; // replace with blue hive coordinates
-            Hive2 = new double[] {84, 74};
+            Hive1 = new double[] {84, 58}; // replace with blue hive coordinates
+            Hive2 = new double[] {84, 84};
         }
         double[] vector1 = {Hive1[0] - currentPose.x(), Hive1[1] - currentPose.y()};
         double[] vector2 = {Hive2[0] - currentPose.x(), Hive2[1] - currentPose.y()};
