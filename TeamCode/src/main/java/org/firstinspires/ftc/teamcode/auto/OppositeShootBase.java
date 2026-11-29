@@ -148,12 +148,15 @@ public abstract class OppositeShootBase extends OpMode {
     @Override
     public void loop() {
         drivetrain.follower.update();
+        ShooterConfig.currentRobotHeading =
+                drivetrain.getRobotHeading();
+        ShooterConfig.currentRobotAngularVel =
+                drivetrain.getRobotAngularVelocity();
 
         // Vector to nearest hive -> RPM from LUT, then aim the turret
         Pose pose = drivetrain.follower.pose();
-        double[] toHive = drivetrain.getPedroDistanceToHive(pose, alliance);
-        shooterConfig.calculateShootingConfig(0.0, toHive, drivetrain.getRobotTranslationalVelocity(), 0.0,
-                drivetrain.getRobotHeading(), drivetrain.getRobotAngularVelocity());
+        shooterConfig.calculateShootingConfig(0.0, pose, drivetrain.getRobotTranslationalVelocity(), 0.0,
+                ShooterConfig.currentRobotHeading, ShooterConfig.currentRobotAngularVel, alliance);
         turret.updateTurretWOffset();
 
         double targetVel = Math.hypot(ShooterConfig.elementVelocity[0],

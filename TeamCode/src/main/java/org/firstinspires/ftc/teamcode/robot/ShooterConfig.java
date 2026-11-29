@@ -1,10 +1,14 @@
 package org.firstinspires.ftc.teamcode.robot;
 
+import com.pedropathing.math.Pose;
+
 import org.firstinspires.ftc.teamcode.robot.helperClasses.InterpLUT;
 
 public class ShooterConfig {
-    public static double shotTime = 0.594375;
+    public static double shotTime = 0.554375;
     public static double currentRobotHeading;
+    private double angleOffset = 180;
+    private double shooterOffsetDist = 4.85714285714;
     public static double currentRobotAngularVel;
     public static double[] elementVelocity = {0, 1200, 0.9, 0.95}; //[double x, double y, double hoodPollenAngle, double hoodNectarAngle]
     public static double[] distance = {
@@ -28,9 +32,11 @@ public class ShooterConfig {
     private static final InterpLUT apriltagTaToVel = new InterpLUT(apriltagTa, velocity);
     private static final InterpLUT distToPollenAngle = new InterpLUT(distance, pollenHoodAngle);
     private static final InterpLUT distToNectarAngle = new InterpLUT(distance, nectarHoodAngle);
-    public void calculateShootingConfig(double averageTa, double[] dist, double[] robotTranslationalVelocity, double targetLLHeading, double currRobotHeading, double robotAngularVelocity) {
+    public void calculateShootingConfig(double averageTa, Pose currPos, double[] robotTranslationalVelocity, double targetLLHeading, double currRobotHeading, double robotAngularVelocity, String allianceColor) {
         //use the InterpLUT class to get the shooter velocity from averageTa and dist, then AVERAGE the two.
-        double[] newDist = dist;
+        Pose adjustedPose = new Pose(currPos.x() + Math.cos(Math.toRadians(currRobotHeading + angleOffset)) * shooterOffsetDist,
+                                    currPos.y() + Math.sin(Math.toRadians(currRobotHeading + angleOffset)) * shooterOffsetDist);
+        double[] newDist = Drivetrain.getPedroDistanceToHive(adjustedPose, allianceColor);
         newDist[0] -= shotTime * robotTranslationalVelocity[0];
         newDist[1] -= shotTime * robotTranslationalVelocity[1];
 

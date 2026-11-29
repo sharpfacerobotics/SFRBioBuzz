@@ -61,7 +61,6 @@ public class StrafeLeftRedAuto extends OpMode {
 
     @Override
     public void loop() {
-        turret.updateTurretWOffset();
         drivetrain.follower.update();
         Scheduler.execute();
         poseStorage.updatePoseStoragePose(drivetrain.follower.pose());
@@ -70,10 +69,9 @@ public class StrafeLeftRedAuto extends OpMode {
                 drivetrain.getRobotHeading();
         ShooterConfig.currentRobotAngularVel =
                 drivetrain.getRobotAngularVelocity();
-
-        shooterConfig.calculateShootingConfig(0.0, drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), "red"), drivetrain.getRobotTranslationalVelocity(), 0.0,
-                ShooterConfig.currentRobotHeading, ShooterConfig.currentRobotAngularVel);
-
+        shooterConfig.calculateShootingConfig(0.0, drivetrain.follower.pose(), drivetrain.getRobotTranslationalVelocity(), 0.0,
+                ShooterConfig.currentRobotHeading, ShooterConfig.currentRobotAngularVel, "red");
+        turret.updateTurretWOffset();
         Pose pose = drivetrain.follower.pose();
         telemetry.addData("x", pose.x());
         telemetry.addData("y", pose.y());

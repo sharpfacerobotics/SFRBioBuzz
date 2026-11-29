@@ -85,9 +85,9 @@ public class CompTeleopRed extends OpMode {
         ShooterConfig.currentRobotAngularVel =
                 drivetrain.getRobotAngularVelocity();
 
-        shooterConfig.calculateShootingConfig(0.0, drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), ALLIANCE_COLOR), drivetrain.getRobotTranslationalVelocity(), 0.0,
-                ShooterConfig.currentRobotHeading, ShooterConfig.currentRobotAngularVel);
-        double[] toHive = drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), ALLIANCE_COLOR);
+        shooterConfig.calculateShootingConfig(0.0, drivetrain.follower.pose(), drivetrain.getRobotTranslationalVelocity(), 0.0,
+                ShooterConfig.currentRobotHeading, ShooterConfig.currentRobotAngularVel, ALLIANCE_COLOR);
+        double[] toHive = Drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), ALLIANCE_COLOR);
         double dist = Math.hypot(toHive[0], toHive[1]);
         if (manualTurret) {
             turret.manualSetPower(squareWithSign(gamepad2.left_stick_x));

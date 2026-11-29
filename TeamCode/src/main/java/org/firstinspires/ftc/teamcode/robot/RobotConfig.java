@@ -128,7 +128,7 @@ public class RobotConfig {
     public static final double MAX_DISTANCE = 140.0;
     public static final double MIN_LAUNCH_POWER = 0.7;
     public static final double MAX_LAUNCH_POWER = 0.945;
-    public static double FLYWHEEL_VELOCITY_TOLERANCE = 20;
+    public static double FLYWHEEL_VELOCITY_TOLERANCE = 11;
     public static final double FLICKER_DOWN_POS = 0.5;
     public static final double FLICKER_UP_POS = 0.57;
 

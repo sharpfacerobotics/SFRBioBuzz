@@ -5,6 +5,8 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.teamcode.robot.helperClasses.InterpLUT;
+
 import java.util.Queue;
 
 @Configurable
@@ -21,10 +23,17 @@ public class Launcher {
     private RobotHardware robot;
     public static double BASE_FLYWHEEL_RVEL = 1400;
     public static double OVERLOAD_ERROR = 40;
-    public static double kP = 0.0015;
-    public static double kF = 0.000392;
-    public static double kS = 0.08;
-    public static double VOLTAGE_COMPENSATION_REDUCTION_FACTOR = 0.965;
+    public static double kP = 0.0007;
+    public static double kF = 0.00040171;
+    public static double kS = 0.0845;
+    public static double[] rawVoltage = {
+            8.5, 9.2, 10.5, 11.3, 12.5, 12.7
+    };
+    public static double[] compensationFactor = {
+            1.5, 1.4, 1.25, 1.1, 1.1, 1.1
+    };
+    private static final InterpLUT voltToCompensation = new InterpLUT(rawVoltage, compensationFactor);
+    public static double VOLTAGE_COMPENSATION_REDUCTION_FACTOR = 1.2;
     private double targetVel;
     private double currVel1;
     public double pow1;
@@ -198,6 +207,7 @@ public class Launcher {
         else {
             pow1 = RobotConfig.LAUNCH_PF_F * targetVel + RobotConfig.LAUNCH_PF_P * (targetVel - currVel1);
         }
+        VOLTAGE_COMPENSATION_REDUCTION_FACTOR = voltToCompensation.get(currVoltage);
         if (Double.isFinite(currVoltage) && currVoltage > 8.0) {
             pow1 *= Math.signum(RobotConfig.LAUNCH_NOMINAL_VOLTAGE / currVoltage - 1)
                         * Math.pow(Math.abs(RobotConfig.LAUNCH_NOMINAL_VOLTAGE / currVoltage - 1), VOLTAGE_COMPENSATION_REDUCTION_FACTOR) + 1;
@@ -269,5 +279,9 @@ public class Launcher {
         boolean flywheelSpunUp = Math.abs(targetVel - currVel1) < RobotConfig.FLYWHEEL_VELOCITY_TOLERANCE;
         //boolean hoodAngleSet = Math.abs(robot.hoodAngleServo.getPosition() - hoodAnglePos) < RobotConfig.HOOD_ANGLE_TOLERANCE;
         return flywheelSpunUp;
+    }
+    public void setPower(double power) {
+        launchMotor1.setPower(power);
+        launchMotor2.setPower(power);
     }
 }

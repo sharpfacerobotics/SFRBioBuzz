@@ -1,19 +1,9 @@
 package org.firstinspires.ftc.teamcode.robot;
 
-import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.telemetry;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
-import com.qualcomm.robotcore.hardware.HardwareMap;
-
-import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
-import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
-import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
-import org.firstinspires.ftc.vision.VisionPortal;
-import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
-
 import java.util.List;
 import java.util.ArrayList;
 
@@ -21,26 +11,16 @@ public class HiveVision {
     public int id;
     public double tx;
     public boolean isGardenSide = false;
-    public String tipState;
+    public String tipState = "some_SIDE";
+    public double ty;
     public double distance;
-    private AprilTagProcessor aprilTag;
-    private VisionPortal visionPortal;
     private RobotHardware robot;
+
     public HiveVision(RobotHardware robot) {
         this.robot = robot;
 
     }
-    public void initAprilTag(HardwareMap hardwareMap) {
 
-        aprilTag = new AprilTagProcessor.Builder()
-                .build();
-
-        visionPortal = new VisionPortal.Builder()
-                .setCamera(hardwareMap.get(
-                        WebcamName.class, "Webcam 1"))
-                .addProcessor(aprilTag)
-                .build();
-    }
     private void getAllResults() {
         robot.limelight.pipelineSwitch(0);
 
@@ -48,59 +28,58 @@ public class HiveVision {
 
         if (result != null && result.isValid()) {
 
-            List<AprilTagDetection> currentDetections = aprilTag.getDetections();
+            List<LLResultTypes.FiducialResult> fiducials = result.getFiducialResults();
 
-            for (AprilTagDetection detection : currentDetections) {
-                if (detection instanceof AprilTagSingleDetection) {
-                    AprilTagSingleDetection singleDet = (AprilTagSingleDetection) detection;
-                    int tagId = singleDet.id;
-
-                    if (tagId >= 34 && tagId <= 37) {
-                        telemetry.addData("Target", "(Target " + tagId + ")");
-                    } else if (tagId >= 38 && tagId <= 41) {
-                        telemetry.addData("Target", "(Target " + tagId + ")");
-                    } else if (tagId >= 42 && tagId <= 45) {
-                        telemetry.addData("Target", "(Target " + tagId + ")");
-                    } else if (tagId >= 0 && tagId <= 3) {
-                        telemetry.addData("Target", "(Target " + tagId + ")");
-                    } else {
-                        telemetry.addData("Target", "(Target " + tagId + ")");
-                    }
+            for (LLResultTypes.FiducialResult fiducial : fiducials) {
+                int tagId = fiducial.getFiducialId(); // Retrieve AprilTag ID
+                if (tagId == 34 || tagId == 35 || tagId == 36 || tagId == 37) {
+                    tx = fiducial.getTargetXDegrees();
+                    ty = fiducial.getTargetYDegrees();
+                } else if (tagId == 38 || tagId == 39 || tagId == 40 || tagId == 41) {
+                    tx = fiducial.getTargetXDegrees();
+                    ty = fiducial.getTargetYDegrees();
+                    distance = fiducial.getRobotPoseTargetSpace().getPosition().z;
+                } else if (tagId == 42 || tagId == 43 || tagId == 44 || tagId == 45) {
+                    tx = fiducial.getTargetXDegrees();
+                    ty = fiducial.getTargetYDegrees();
+                } else if (tagId == 30 || tagId == 31 || tagId == 32 || tagId == 33) {
+                    tx = fiducial.getTargetXDegrees();
+                    ty = fiducial.getTargetYDegrees();
                 }
             }
-
-            telemetry.update();
         }
     }
 
     public double getAverageTa() {
         LLResult result = robot.limelight.getLatestResult();
-        if (result != null && result.isValid()) {
-            List<LLResultTypes.FiducialResult> fiducials = result.getFiducialResults();
-            double total = 0;
 
-            for (LLResultTypes.FiducialResult i : fiducials){
-                total += i.getTargetArea();
-            }
-            //add the data
-            if (fiducials.isEmpty()) {
-                return 0;
-            }
-
-            return total / fiducials.size();
-        }
-        //no apriltag visible
-        else {
-            telemetry.addData("Limelight", "no apriltags visible");
+        if (result == null || !result.isValid()) {
             return 0;
         }
+
+        List<LLResultTypes.FiducialResult> fiducials =
+                result.getFiducialResults();
+
+        if (fiducials == null || fiducials.isEmpty()) {
+            return 0;
+        }
+
+        double total = 0;
+
+        for (LLResultTypes.FiducialResult fiducial : fiducials) {
+            total += fiducial.getTargetXPixels();
+        }
+
+        return total / fiducials.size();
     }
 
-    public double getTargetHeading(double yaw) {
-        return yaw + tx;
+    public double getTargetHeading() {
+        return (tx + ty) / 2.0;
     }
 
     public void updateRead (String allianceColor) {
+        //the input can either be "RED" or "BLUE"
+        //get latest results
         getAllResults();
         updateHiveTipState(allianceColor);
     }
@@ -109,32 +88,33 @@ public class HiveVision {
     private void updateHiveTipState(String allianceColor) {
         robot.limelight.pipelineSwitch(0);
         LLResult result = robot.limelight.getLatestResult();
-        if (result != null && result.isValid()) {
-            double gardenSideArea = 0;
-            double oppositeGardenArea = 0;
-            List<LLResultTypes.FiducialResult> fiducials = result.getFiducialResults();
-            for (LLResultTypes.FiducialResult fiducial : fiducials) {
-                int tagId = fiducial.getFiducialId();
-                if ("red".equalsIgnoreCase(allianceColor)) {
-                    if (tagId >= 34 && tagId <= 37) {
-                        gardenSideArea += fiducial.getTargetArea();
-                    } else if (tagId >= 30 && tagId <= 33) {
-                        oppositeGardenArea += fiducial.getTargetArea();
-                    }
-                } else {
-                    if (tagId >= 42 && tagId <= 45) {
-                        gardenSideArea += fiducial.getTargetArea();
-                    } else if (tagId >= 38 && tagId <= 41) {
-                        oppositeGardenArea += fiducial.getTargetArea();
-                    }
+
+        List<LLResultTypes.FiducialResult> fiducials = result.getFiducialResults();
+
+        for (LLResultTypes.FiducialResult fiducial : fiducials) {
+
+            int tagId = fiducial.getFiducialId();
+
+            if ("RED".equals(allianceColor)) {
+                if (tagId == 30 || tagId == 31 || tagId == 32 || tagId == 33) {
+                    tipState = "OPPOSITE_GARDEN";
+                    return;
+                } else if (tagId == 34 || tagId == 35 || tagId == 36 || tagId == 37) {
+                    tipState = "GARDEN_SIDE";
+                    return;
+                }
+            } else if ("BLUE".equals(allianceColor)) {
+                if (tagId == 42 || tagId == 43 || tagId == 44 || tagId == 45) {
+                    tipState = "OPPOSITE_GARDEN";
+                    return;
+                } else if (tagId == 38 || tagId == 39 || tagId == 40 || tagId == 41) {
+                    tipState = "GARDEN_SIDE";
+                    return;
                 }
             }
-            if (gardenSideArea > oppositeGardenArea) {
-                tipState = "GARDEN_SIDE";
-            } else if (oppositeGardenArea > gardenSideArea) {
-                tipState = "OPPOSITE_GARDEN";
-            }
         }
+
+        tipState = "some_SIDE";
     }
 
     public String getHiveTipState() {
@@ -173,20 +153,12 @@ public class HiveVision {
         }
 
         if (validSamples == 0) {
-            telemetry.addLine("No valid Limelight readings");
-            telemetry.update();
             return null;
         }
 
         double avgX = totalX / validSamples;
         double avgY = totalY / validSamples;
         double avgZ = totalZ / validSamples;
-
-        telemetry.addData("Average X", avgX);
-        telemetry.addData("Average Y", avgY);
-        telemetry.addData("Average Z", avgZ);
-        telemetry.addData("Valid Samples", validSamples);
-        telemetry.update();
 
         return new Pose3D(
                 new Position(

@@ -195,7 +195,7 @@ public class Drivetrain {
                 });
 
     }
-    public double[] getPedroDistanceToHive(Pose currentPose, String allianceColor){
+    public static double[] getPedroDistanceToHive(Pose currentPose, String allianceColor){
         double[] Hive1 = {0.0, 0.0};
         double[] Hive2 = {0.0, 0.0};
 

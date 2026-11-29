@@ -94,6 +94,7 @@ public class RobotHardware {
         flowerRampServoRight = hardwareMap.get(Servo.class, RobotConfig.FLOWER_RAMP_SERVO_RIGHT);
     }
 
+
     public void initLaunchMotor(HardwareMap hardwareMap) {
         voltageSensor = hardwareMap.voltageSensor.iterator().next();
         launchMotor1     = hardwareMap.get(DcMotorEx.class, "launch_motor");
