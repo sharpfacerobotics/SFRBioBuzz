@@ -16,7 +16,6 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.robot.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.Intake;
-import org.firstinspires.ftc.teamcode.robot.Launcher;
 import org.firstinspires.ftc.teamcode.robot.PoseStorage;
 import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
@@ -47,7 +46,7 @@ public abstract class ParallelAutoOutsideBase extends OpMode {
     private Drivetrain drivetrain;
     private Intake intake;
     private Trigger trigger;
-    private Launcher launcher1;
+    private NectarLauncher launcher1;
     private Turret turret;
     private ShooterConfig shooterConfig;
     private final PoseStorage poseStorage = new PoseStorage();
@@ -150,7 +149,7 @@ public abstract class ParallelAutoOutsideBase extends OpMode {
 
         intake = new Intake(robot);
         trigger = new Trigger(robot);
-        launcher1 = new Launcher(robot);
+        launcher1 = new NectarLauncher(robot);
         turret = new Turret(robot);
         shooterConfig = new ShooterConfig();
         trigger.updateFlick(false);

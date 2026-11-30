@@ -29,7 +29,8 @@ public class Turret {
     private double currPos = 0;
     private double rawPos;
     private double activeTargetTicks = Double.NaN;
-    private double continuousTargetHeading = Double.NaN;
+    public double continuousTargetHeading = Double.NaN;
+    public double targetTurretHeading = Double.NaN;
     private final ElapsedTime timer = new ElapsedTime();
 
     public void restartTimer() {
@@ -61,7 +62,7 @@ public class Turret {
 
     public void updateTurret() {
         double deltaTime = timer.seconds();
-        goalHeading = Math.toDegrees(Math.atan2(ShooterConfig.elementVelocity[1], ShooterConfig.elementVelocity[0]));
+        goalHeading = Math.toDegrees(Math.atan2(ShooterConfig.pollenElementVelocity[1], ShooterConfig.pollenElementVelocity[0]));
         rawPos = robot.turretEncoder.getCurrentPosition();
         currPos = rawPos - zeroOffset;
         timer.reset();
@@ -84,7 +85,7 @@ public class Turret {
     }
     public void updateTurretWOffset() {
         double deltaTime = timer.seconds();
-        goalHeading = Math.toDegrees(Math.atan2(ShooterConfig.elementVelocity[1], ShooterConfig.elementVelocity[0]));
+        goalHeading = Math.toDegrees(Math.atan2(ShooterConfig.pollenElementVelocity[1], ShooterConfig.pollenElementVelocity[0]));
         rawPos = robot.turretEncoder.getCurrentPosition();
         currPos = rawPos - zeroOffset;
         timer.reset();
@@ -108,7 +109,7 @@ public class Turret {
 
     public void updateTurretVals() {
         double deltaTime = timer.seconds();
-        goalHeading = Math.toDegrees(Math.atan2(ShooterConfig.elementVelocity[1], ShooterConfig.elementVelocity[0]));
+        goalHeading = Math.toDegrees(Math.atan2(ShooterConfig.pollenElementVelocity[1], ShooterConfig.pollenElementVelocity[0]));
         rawPos = robot.turretEncoder.getCurrentPosition();
         currPos = rawPos - zeroOffset;
         timer.reset();
@@ -299,7 +300,7 @@ public class Turret {
 
     // target heading (0-360), goes to a continous encoder position that isnt limited/ teleports
     private double targetHeadingToTargetPos(double targetHeading) {
-        double targetTurretHeading = targetHeading - ShooterConfig.currentRobotHeading;
+        targetTurretHeading = targetHeading - ShooterConfig.currentRobotHeading;
         if (Double.isNaN(continuousTargetHeading)) {
             continuousTargetHeading = Math.IEEEremainder(targetTurretHeading, 360.0);
         } else {

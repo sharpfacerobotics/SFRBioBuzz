@@ -8,7 +8,6 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.robot.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.Intake;
-import org.firstinspires.ftc.teamcode.robot.Launcher;
 import org.firstinspires.ftc.teamcode.robot.PoseStorage;
 import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
@@ -35,7 +34,7 @@ public class CompTeleopBlue extends OpMode {
     private Drivetrain drivetrain;
     private Intake intake;
     private Trigger trigger;
-    private Launcher launcher;
+    private NectarLauncher launcher;
     private Turret turret;
     private ShooterConfig shooterConfig;
     private final PoseStorage poseStorage = new PoseStorage();
@@ -53,7 +52,7 @@ public class CompTeleopBlue extends OpMode {
         drivetrain.init(hardwareMap);
         intake = new Intake(robot);
         trigger = new Trigger(robot);
-        launcher = new Launcher(robot);
+        launcher = new NectarLauncher(robot);
         turret = new Turret(robot);
         shooterConfig = new ShooterConfig();
         drivetrain.follower.setPose(
@@ -93,6 +92,8 @@ public class CompTeleopBlue extends OpMode {
             turret.updateTurretVals();
         } else if (dist > TURRET_DEADZONE_IN) {
             turret.updateTurret();
+        } else if (dist <= TURRET_DEADZONE_IN) {
+            turret.stopTurret();
         }
 
 

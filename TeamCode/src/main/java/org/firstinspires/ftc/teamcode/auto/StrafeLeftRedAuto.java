@@ -51,6 +51,7 @@ public class StrafeLeftRedAuto extends OpMode {
         drivetrain.follower.setPose(start);
         drivetrain.follower.update();
         turret = new Turret(robot);
+        poseStorage.updatePoseStoragePose(drivetrain.follower.pose());
     }
 
     @Override

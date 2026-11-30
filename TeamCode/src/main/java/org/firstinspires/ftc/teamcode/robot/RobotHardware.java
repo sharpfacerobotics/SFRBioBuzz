@@ -2,91 +2,75 @@ package org.firstinspires.ftc.teamcode.robot;
 
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.ServoImplEx;
 import com.qualcomm.robotcore.hardware.TouchSensor;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 
-public class RobotHardware {
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-    // Drivetrain
-    //public DcMotor frontLeftMotor, backLeftMotor, frontRightMotor, backRightMotor;
+public class RobotHardware {
+    private static final Logger log = LoggerFactory.getLogger(RobotHardware.class);
+
+    // Drivetrain - done in pedro constants when constants.create
 
     // Sensors
-    public DcMotorEx launchMotor1;
-    public DcMotorEx launchMotor2;
+    public DcMotorEx launchMotorPollen;
 
     public VoltageSensor voltageSensor;
-    // Hood: one servo sets how high the ball goes, the other the gap between base and shooter
     public Servo hoodAngleServo;
-    public Servo hoodGapServo1;
-    public Servo hoodGapServo2;
-    //public GoBildaPinpointDriver pinpoint;
     public Limelight3A limelight;
+    public WebcamName logitech;
 
     // Turret
     public DcMotorEx turretEncoder;
     public TouchSensor turretHallEffect;
     public DcMotorEx triggerMotor;
-    public DigitalChannel preShooterBeamBreak;
     public CRServo turretServo;
-    public CRServo turretServo1;
-    public CRServo turretServo2;
-    public TouchSensor hallEffectSensor;
-    public Servo gateServo;
-    public DcMotor intakeMotor;
-    public double intakePowerCommand;
-    public DcMotor   frontLeftMotor   = null;
-    public DcMotor   frontRightMotor  = null;
-    public DcMotor   backLeftMotor    = null;
-    public DcMotor   backRightMotor   = null;
+    public Servo pollenGateServo;
+    public DcMotorEx intakeMotor;
     public Servo flowerRampServoLeft;
     public Servo flowerRampServoRight;
     public Servo flicker;
 
+    public ServoImplEx light;
+
     public GoBildaPinpointDriver pinpoint;
-    //public Storage storage;
-    //public IMU imu;
+    //storage stuff
+    public DigitalChannel intakeMouthBeam;
+    public DigitalChannel intakeLowBeam;
+    public DigitalChannel intakeHighBeam;
+    public DigitalChannel exitPollenFrontBeam;
+    public DigitalChannel exitPollenBackBeam;
 
     public void init(HardwareMap hardwareMap) {
         // --- Hardware Map ---
-
-        /*
-        RevHubOrientationOnRobot.LogoFacingDirection logoDirection = RevHubOrientationOnRobot.LogoFacingDirection.UP;
-        RevHubOrientationOnRobot.UsbFacingDirection  usbDirection  = RevHubOrientationOnRobot.UsbFacingDirection.FORWARD;
-
-        RevHubOrientationOnRobot orientationOnRobot = new RevHubOrientationOnRobot(logoDirection, usbDirection);
-        imu.initialize(new IMU.Parameters(orientationOnRobot));
-        */
         initDrivetrain(hardwareMap);
         initLaunchMotor(hardwareMap);
         initIntakeTransferTrigger(hardwareMap);
-        //initFlowerRamp(hardwareMap);
-        //initHood(hardwareMap);
+        initFlowerRamp(hardwareMap);
+        initHood(hardwareMap);
         initTurret(hardwareMap);
+        initStorageBeams(hardwareMap);
+        initLights(hardwareMap);
     }
 
     // Kept out of init() so OpModes that only spin the flywheel don't need these in the config
-    public void initVision(HardwareMap hardwareMap) {
+    public void initLimelight(HardwareMap hardwareMap) {
         limelight = hardwareMap.get(Limelight3A.class, RobotConfig.LIMELIGHT);
     }
+    public void initLogitech(HardwareMap hardwareMap) {
+        logitech = hardwareMap.get(WebcamName.class, RobotConfig.LOGITECH);
+    }
     public void initDrivetrain(HardwareMap hardwareMap) {
-        //imu = hardwareMap.get(IMU.class, "imu");
-        frontLeftMotor  = hardwareMap.get(DcMotor.class, RobotConfig.FRONT_LEFT_MOTOR_NAME);
-        backLeftMotor   = hardwareMap.get(DcMotor.class, RobotConfig.BACK_LEFT_MOTOR_NAME);
-        frontRightMotor = hardwareMap.get(DcMotor.class, RobotConfig.FRONT_RIGHT_MOTOR_NAME);
-        backRightMotor  = hardwareMap.get(DcMotor.class, RobotConfig.BACK_RIGHT_MOTOR_NAME);
-        pinpoint        = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
-        // --- Directions ---
-        frontLeftMotor.setDirection(DcMotor.Direction.REVERSE);
-        backLeftMotor.setDirection(DcMotor.Direction.REVERSE);
-        frontRightMotor.setDirection(DcMotor.Direction.FORWARD);
-        backRightMotor.setDirection(DcMotor.Direction.FORWARD);
+        pinpoint        = hardwareMap.get(GoBildaPinpointDriver.class, RobotConfig.PINPOINT);
     }
 
     public void initFlowerRamp(HardwareMap hardwareMap) {
@@ -96,39 +80,49 @@ public class RobotHardware {
 
     public void initLaunchMotor(HardwareMap hardwareMap) {
         voltageSensor = hardwareMap.voltageSensor.iterator().next();
-        launchMotor1     = hardwareMap.get(DcMotorEx.class, "launch_motor");
-        launchMotor1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        launchMotor1.setDirection(DcMotorEx.Direction.FORWARD);
-        launchMotor1.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
-
-        launchMotor2     = hardwareMap.get(DcMotorEx.class, "launch_motor_2");
-        launchMotor2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        launchMotor2.setDirection(DcMotorEx.Direction.REVERSE);
-        launchMotor2.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+        launchMotorPollen     = hardwareMap.get(DcMotorEx.class, RobotConfig.LAUNCH_MOTOR_POLLEN);
+        launchMotorPollen.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        launchMotorPollen.setDirection(DcMotorEx.Direction.FORWARD);
+        launchMotorPollen.setZeroPowerBehavior(RobotConfig.LAUNCH_ZERO_POWER_BEHAVIOR);
     }
+    //cont
     public void initIntakeTransferTrigger(HardwareMap hardwareMap) {
-        //flowerRampServo = hardwareMap.get(Servo.class, "flower_ramp_servo");
-        intakeMotor = hardwareMap.get(DcMotor.class, "intake_motor");
-        triggerMotor = hardwareMap.get(DcMotorEx.class, "trigger_motor");
+        intakeMotor = hardwareMap.get(DcMotorEx.class, RobotConfig.INTAKE_MOTOR);
+        triggerMotor = hardwareMap.get(DcMotorEx.class, RobotConfig.TRIGGER_MOTOR);
         intakeMotor.setDirection(DcMotor.Direction.FORWARD);
-        flicker = hardwareMap.get(Servo.class, "flicker_servo");
         triggerMotor.setDirection(DcMotor.Direction.FORWARD);
+        pollenGateServo = hardwareMap.get(Servo.class, RobotConfig.POLLEN_GATE_SERVO);
     }
 
     public void initHood(HardwareMap hardwareMap) {
         hoodAngleServo = hardwareMap.get(Servo.class, RobotConfig.HOOD_ANGLE_SERVO);
-        hoodGapServo1 = hardwareMap.get(Servo.class, RobotConfig.HOOD_GAP_SERVO1);
-        hoodGapServo2 = hardwareMap.get(Servo.class, RobotConfig.HOOD_GAP_SERVO2);
     }
 
     public void initTurret(HardwareMap hardwareMap) {
-        //turretServo1 = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO_NAME_1);
-        //turretServo2 = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO_NAME_2);
-        turretServo = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO_NAME_1);
+        turretServo = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO);
         turretServo.setDirection(CRServo.Direction.FORWARD);
-        turretEncoder = hardwareMap.get(DcMotorEx.class, RobotConfig.INTAKE_MOTOR); // since its plugged into the trigger motor's encoder slot
+        turretEncoder = hardwareMap.get(DcMotorEx.class, RobotConfig.INTAKE_MOTOR); // since its plugged into the intake motor's encoder slot
         turretHallEffect = hardwareMap.get(TouchSensor.class, RobotConfig.TURRET_HALL);
-        //preShooterBeamBreak = hardwareMap.get(DigitalChannel.class, RobotConfig.PRE_SHOOTER_BEAM_BREAK);
-        //preShooterBeamBreak.setMode(DigitalChannel.Mode.INPUT);
+    }
+
+    public void initLights(HardwareMap hardwareMap) {
+        light = hardwareMap.get(ServoImplEx.class, RobotConfig.LIGHT);
+    }
+
+    public void initStorageBeams(HardwareMap hardwareMap) {
+        intakeMouthBeam = hardwareMap.get(DigitalChannel.class, RobotConfig.INTAKE_MOUTH_BEAM);
+        intakeMouthBeam.setMode(DigitalChannel.Mode.INPUT);
+
+        intakeLowBeam = hardwareMap.get(DigitalChannel.class, RobotConfig.INTAKE_QUEUE_BEAM_LOW);
+        intakeLowBeam.setMode(DigitalChannel.Mode.INPUT);
+
+        intakeHighBeam = hardwareMap.get(DigitalChannel.class, RobotConfig.INTAKE_QUEUE_BEAM_HIGH);
+        intakeHighBeam.setMode(DigitalChannel.Mode.INPUT);
+
+        exitPollenFrontBeam = hardwareMap.get(DigitalChannel.class, RobotConfig.POLLEN_EXIT_BEAM_FRONT);
+        exitPollenFrontBeam.setMode(DigitalChannel.Mode.INPUT);
+
+        exitPollenBackBeam = hardwareMap.get(DigitalChannel.class, RobotConfig.POLLEN_EXIT_BEAM_BACK);
+        exitPollenBackBeam.setMode(DigitalChannel.Mode.INPUT);
     }
 }
