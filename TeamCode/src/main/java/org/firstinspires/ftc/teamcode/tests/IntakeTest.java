@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.teleop;
+package org.firstinspires.ftc.teamcode.tests;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -7,8 +7,7 @@ import org.firstinspires.ftc.teamcode.robot.Intake;
 import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
-@Disabled
-@TeleOp(name = "IntakeTest", group = "Test")
+@TeleOp(name = "IntakeTest", group = "Tests")
 public class IntakeTest extends OpMode {
     private RobotHardware robot = new RobotHardware();
     private Intake intake = new Intake(robot);
@@ -25,7 +24,7 @@ public class IntakeTest extends OpMode {
     public void loop() {
         telemetry.addData("Status", "Running");
         if (gamepad1.a || gamepad2.right_trigger > 0.1) {
-            intake.setIntakePower(-1.0);
+            intake.setIntakePower(1.0);
         } else if (gamepad1.x) {
             intake.emergencyOuttake();
         } else {

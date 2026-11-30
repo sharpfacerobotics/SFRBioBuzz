@@ -1,13 +1,12 @@
-package org.firstinspires.ftc.teamcode.teleop;
+package org.firstinspires.ftc.teamcode.tuners;
 
 
-import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
 @Disabled
-@TeleOp(name="ServoTest", group="OpMode")
+@TeleOp(name="ServoTest", group="Tuners")
 public class ServoTest extends OpMode {
     private Servo servo1;
     public static String name = "flicker_servo";

@@ -1,12 +1,13 @@
 
-package org.firstinspires.ftc.teamcode.teleop;
+package org.firstinspires.ftc.teamcode.tests;
 
-import static org.firstinspires.ftc.teamcode.teleop.RobotTestTeleOp.applyDeadband;
+import static org.firstinspires.ftc.teamcode.tests.RobotTestTeleOp.applyDeadband;
 
 import com.bylazar.configurables.PanelsConfigurables;
-import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -14,18 +15,19 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.robot.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
 import org.firstinspires.ftc.teamcode.robot.Turret;
 
-@TeleOp(name = "TurretTuning", group = "OpMode")
-public class TurretTuning extends OpMode {
+@TeleOp(name = "TurretTesting", group = "Tests")
+public class TurretTesting extends OpMode {
     public static double targetHeadingDegrees = 0.0;
 
     private final RobotHardware robot = new RobotHardware();
     private Turret turret;
     private Drivetrain drivetrain;
+    private ShooterConfig shooterConfig = new ShooterConfig();
     private TelemetryManager panelsTelemetry;
+    private PoseFactory p = PoseFactory.degrees();
+    private final Pose startPose = p.of(132.75, 133, 0);
 
     @Override
     public void init() {
@@ -33,16 +35,18 @@ public class TurretTuning extends OpMode {
         robot.initDrivetrain(hardwareMap);
         turret = new Turret(robot);
         drivetrain = new Drivetrain(robot);
-        robot.pinpoint.resetPosAndIMU();
+        drivetrain.init(hardwareMap);
+
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
-        PanelsConfigurables.INSTANCE.refreshClass(TurretTuning.class);
+        PanelsConfigurables.INSTANCE.refreshClass(TurretTesting.class);
         PanelsConfigurables.INSTANCE.refreshClass(Turret.class);
     }
 
     @Override
     public void start() {
         turret.restartTimer();
+        drivetrain.follower.setPose(startPose);
     }
 
     @Override
@@ -55,25 +59,27 @@ public class TurretTuning extends OpMode {
 
         drivetrain.drive(axial, lateral, yaw);
 
-        robot.pinpoint.update();
+        drivetrain.follower.update();
 
         ShooterConfig.currentRobotHeading =
-                robot.pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
+                drivetrain.getRobotHeading();
         ShooterConfig.currentRobotAngularVel =
-                robot.pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.RADIANS);
+                drivetrain.getRobotAngularVelocity();
 
-        double headingRadians = Math.toRadians(targetHeadingDegrees);
-        ShooterConfig.elementVelocity[0] = Math.cos(headingRadians);
-        ShooterConfig.elementVelocity[1] = Math.sin(headingRadians);
-
-        turret.updateTurretVals();
+        shooterConfig.calculateShootingConfig(0.0, drivetrain.follower.pose(), drivetrain.getRobotTranslationalVelocity(), 0.0,
+                ShooterConfig.currentRobotHeading, ShooterConfig.currentRobotAngularVel, "red");
+        double[] toHive = Drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), "red");
+        double dist = Math.hypot(toHive[0], toHive[1]);
+        if (dist > 10) {
+            turret.updateTurret();
+        }
 
         double targetTicks = turret.getActiveTargetTicks();
         double currentTicks = turret.getCurrPos();
 
-        panelsTelemetry.addData("Target Heading (deg)", targetHeadingDegrees);
-        panelsTelemetry.addData("Target Position (ticks)", targetTicks);
-        panelsTelemetry.addData("Current Position (ticks)", currentTicks);
+        telemetry.addData("Target Heading (deg)", targetHeadingDegrees);
+        telemetry.addData("Target Position (ticks)", targetTicks);
+        telemetry.addData("Current Position (ticks)", currentTicks);
         panelsTelemetry.addData("Error (ticks)", targetTicks - currentTicks);
         panelsTelemetry.addData("Servo Power", robot.turretServo.getPower());
         panelsTelemetry.addData("TURRET STATE", turret.getTurretState());
@@ -82,6 +88,12 @@ public class TurretTuning extends OpMode {
         panelsTelemetry.addData("kP", Turret.kP);
         panelsTelemetry.addData("kD", Turret.kD);
         panelsTelemetry.addData("kF", Turret.kF);
+        telemetry.addData("x", drivetrain.follower.pose().x());
+        telemetry.addData("y", drivetrain.follower.pose().y());
+
+        telemetry.addData("targetDist0", drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(),"red")[0]);
+        telemetry.addData("targetDist1", drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(),"red")[1]);
+
         panelsTelemetry.update(telemetry);
     }
 

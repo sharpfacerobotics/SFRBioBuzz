@@ -5,6 +5,7 @@ import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.teamcode.robot.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.Intake;
@@ -18,7 +19,7 @@ import org.firstinspires.ftc.teamcode.robot.Turret;
 
 import java.util.ArrayDeque;
 import java.util.Queue;
-@TeleOp(name = "Comp TeleOp Red", group = "Test")
+@TeleOp(name = "Comp TeleOp Red", group = "TeleOp")
 public class CompTeleopRed extends OpMode {
     private static final String POLLEN = "POLLEN";
     private static final String NECTAR = "NECTAR";
@@ -51,15 +52,20 @@ public class CompTeleopRed extends OpMode {
     public void init() {
         robot.init(hardwareMap);
         drivetrain = new Drivetrain(robot);
+        RobotLog.ii("TurretDebug", "Comp TeleOp Red INIT Pedro follower construction");
         drivetrain.init(hardwareMap);
         intake = new Intake(robot);
         trigger = new Trigger(robot);
         launcher = new Launcher(robot);
+        RobotLog.ii("TurretDebug", "Comp TeleOp Red INIT turret constructor and encoder read");
         turret = new Turret(robot);
         shooterConfig = new ShooterConfig();
+        RobotLog.ii("TurretDebug", "Comp TeleOp Red INIT Pedro setPose");
         drivetrain.follower.setPose(
                 poseStorage.hasPose() ? poseStorage.getPoseStoragePose() : startPose);
+        RobotLog.ii("TurretDebug", "Comp TeleOp Red INIT Pedro update");
         drivetrain.follower.update();
+        RobotLog.ii("TurretDebug", "Comp TeleOp Red INIT Pedro update returned");
 
         testQueue.add("POLLEN");
 
@@ -85,9 +91,9 @@ public class CompTeleopRed extends OpMode {
         ShooterConfig.currentRobotAngularVel =
                 drivetrain.getRobotAngularVelocity();
 
-        shooterConfig.calculateShootingConfig(0.0, drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), ALLIANCE_COLOR), drivetrain.getRobotTranslationalVelocity(), 0.0,
-                ShooterConfig.currentRobotHeading, ShooterConfig.currentRobotAngularVel);
-        double[] toHive = drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), ALLIANCE_COLOR);
+        shooterConfig.calculateShootingConfig(0.0, drivetrain.follower.pose(), drivetrain.getRobotTranslationalVelocity(), 0.0,
+                ShooterConfig.currentRobotHeading, ShooterConfig.currentRobotAngularVel, ALLIANCE_COLOR);
+        double[] toHive = Drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), ALLIANCE_COLOR);
         double dist = Math.hypot(toHive[0], toHive[1]);
         if (manualTurret) {
             turret.manualSetPower(squareWithSign(gamepad2.left_stick_x));

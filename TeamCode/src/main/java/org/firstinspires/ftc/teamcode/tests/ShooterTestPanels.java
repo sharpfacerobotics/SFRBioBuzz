@@ -1,7 +1,6 @@
-package org.firstinspires.ftc.teamcode.teleop;
+package org.firstinspires.ftc.teamcode.tests;
 
 import com.bylazar.configurables.PanelsConfigurables;
-import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
 
@@ -13,17 +12,17 @@ import org.firstinspires.ftc.teamcode.robot.Intake;
 import org.firstinspires.ftc.teamcode.robot.Launcher;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
-@Configurable
-@TeleOp(name="FlywheelPFTuningPanels", group="OpMode")
-public class FlywheelPFTuningPanels extends OpMode {
+import org.firstinspires.ftc.teamcode.tuners.FlywheelPFTuningPanels;
+
+@TeleOp(name="ShooterTest", group="Tests")
+public class ShooterTestPanels extends OpMode {
     public static double intakePower = 0.0;
     private RobotHardware robot = new RobotHardware();
     private Intake intake = new Intake(robot);
     private Trigger trigger =  new Trigger(robot);
     private TelemetryManager panelsTelemetry;
 
-    public static double velocity = 1390;
-    public static boolean runTrigger = false;
+    public static double velocity = 1600;
 
     private Launcher launcher;
 
@@ -43,14 +42,12 @@ public class FlywheelPFTuningPanels extends OpMode {
                 FlywheelPFTuningPanels.class
         );
     }
-    @Override
-    public void start() {
-        trigger.forceFlickDown();
-    }
 
     @Override
     public void loop() {
-        if (runTrigger) {
+        if (gamepad1.a) {
+            intakePower = 1;
+        } else if (gamepad1.b) {
             intakePower = 1;
             trigger.pulseFire(launcher.goodShooterConfig(), true);
         } else if (gamepad1.y) {
@@ -64,7 +61,6 @@ public class FlywheelPFTuningPanels extends OpMode {
             intakePower = 0.0;
             trigger.runTrigger(0); // try this
         }
-        trigger.updateFlick(gamepad1.a);
         intake.setIntakePower(intakePower);
         launcher.setLauncher(velocity);
 

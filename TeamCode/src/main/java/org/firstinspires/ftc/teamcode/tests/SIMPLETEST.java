@@ -27,26 +27,19 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-package org.firstinspires.ftc.teamcode.teleop;
+package org.firstinspires.ftc.teamcode.tests;
 
-import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.VoltageSensor;
 
-import org.firstinspires.ftc.teamcode.robot.Intake;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
-import org.firstinspires.ftc.teamcode.robot.Trigger;
 
-@Disabled
-@TeleOp(name="SIMPLETEST", group="OpMode")
+@TeleOp(name="SIMPLETEST", group="Tests")
 public class SIMPLETEST extends OpMode {
-    public static double intakePower = 0.0;
     public static double currVoltage = 0.0;
     private RobotHardware robot = new RobotHardware();
-    private Intake intake = new Intake(robot);
-    private Trigger trigger =  new Trigger(robot);
+
     @Override
     public void init() {
         robot.init(hardwareMap);

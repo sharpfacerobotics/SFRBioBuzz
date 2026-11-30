@@ -113,9 +113,9 @@ public abstract class OppositeShootBase extends OpMode {
 
     private Command autoRoutine() {
         return sequential(
-                waitMs(18000),
                 drivetrain.followPath(startToFirstShoot()),
-                shootCycle(),                            // 4000 ms: intake + trigger throughout; flicker after 3000 ms
+                waitMs(5000),
+                shootCycleForce(),                            // 4000 ms: intake + trigger throughout; flicker after 3000 ms
                 drivetrain.followPath(firstShootToPark())
         );
     }
@@ -148,18 +148,21 @@ public abstract class OppositeShootBase extends OpMode {
     @Override
     public void loop() {
         drivetrain.follower.update();
+        ShooterConfig.currentRobotHeading =
+                drivetrain.getRobotHeading();
+        ShooterConfig.currentRobotAngularVel =
+                drivetrain.getRobotAngularVelocity();
 
         // Vector to nearest hive -> RPM from LUT, then aim the turret
         Pose pose = drivetrain.follower.pose();
-        double[] toHive = drivetrain.getPedroDistanceToHive(pose, alliance);
-        shooterConfig.calculateShootingConfig(0.0, toHive, drivetrain.getRobotTranslationalVelocity(), 0.0,
-                drivetrain.getRobotHeading(), drivetrain.getRobotAngularVelocity());
+        shooterConfig.calculateShootingConfig(0.0, pose, drivetrain.getRobotTranslationalVelocity(), 0.0,
+                ShooterConfig.currentRobotHeading, ShooterConfig.currentRobotAngularVel, alliance);
         turret.updateTurretWOffset();
 
         double targetVel = Math.hypot(ShooterConfig.elementVelocity[0],
                 ShooterConfig.elementVelocity[1]);
         launcher1.setLauncher(1390);
-        intake.setIntakePower(intakeWanted ? -1.0 : 0.0);
+        intake.setIntakePower(intakeWanted ? 1.0 : 0.0);
         if (triggerWanted) {
             trigger.runTrigger(RobotConfig.TRIGGER_FEED_POWER);
         } else {

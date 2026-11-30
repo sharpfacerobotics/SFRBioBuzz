@@ -10,6 +10,7 @@ public class LimelightHiveVision {
     private final RobotHardware robot;
     private final List<LLResultTypes.FiducialResult> gardenSideTags = new ArrayList<>();
     private final List<LLResultTypes.FiducialResult> oppositeGardenTags = new ArrayList<>();
+    private final List<LLResultTypes.FiducialResult> allVisibleAllianceFiltered = new ArrayList<>();
 
     public LimelightHiveVision(RobotHardware robot) {
         this.robot = robot;
@@ -18,6 +19,7 @@ public class LimelightHiveVision {
     public void getAll(String allianceColor) {
         gardenSideTags.clear();
         oppositeGardenTags.clear();
+        allVisibleAllianceFiltered.clear();
         LLResult result = robot.limelight.getLatestResult();
         if (result == null || !result.isValid()) {
             return;
@@ -30,12 +32,14 @@ public class LimelightHiveVision {
                 } else if (tagId >= 30 && tagId <= 33) {
                     oppositeGardenTags.add(fiducial);
                 }
+                allVisibleAllianceFiltered.add(fiducial);
             } else if ("blue".equalsIgnoreCase(allianceColor)) {
                 if (tagId >= 42 && tagId <= 45) {
                     gardenSideTags.add(fiducial);
                 } else if (tagId >= 38 && tagId <= 41) {
                     oppositeGardenTags.add(fiducial);
                 }
+                allVisibleAllianceFiltered.add(fiducial);
             }
         }
     }
@@ -56,5 +60,17 @@ public class LimelightHiveVision {
             return "OPPOSITE_GARDEN";
         }
         return "UNKNOWN";
+    }
+
+    public double getGreaterSumPitch() {
+        double sumPitchGarden = 0;
+        double sumPitchOppo = 0;
+        for (LLResultTypes.FiducialResult fiducial : gardenSideTags) {
+            sumPitchGarden += fiducial.getCameraPoseTargetSpace().getOrientation().getPitch();
+        }
+        for (LLResultTypes.FiducialResult fiducial : oppositeGardenTags) {
+            sumPitchOppo += fiducial.getCameraPoseTargetSpace().getOrientation().getPitch();
+        }
+        return Math.max(sumPitchGarden, sumPitchOppo);
     }
 }

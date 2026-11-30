@@ -1,11 +1,10 @@
-package org.firstinspires.ftc.teamcode.teleop;
+package org.firstinspires.ftc.teamcode.tuners;
 
 import com.bylazar.configurables.PanelsConfigurables;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
 
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -13,16 +12,17 @@ import org.firstinspires.ftc.teamcode.robot.Intake;
 import org.firstinspires.ftc.teamcode.robot.Launcher;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
-@Disabled
-@TeleOp(name="ShooterTest", group="OpMode")
-public class ShooterTestPanels extends OpMode {
+@Configurable
+@TeleOp(name="FlywheelPFTuningPanels", group="Tuners")
+public class FlywheelPFTuningPanels extends OpMode {
     public static double intakePower = 0.0;
     private RobotHardware robot = new RobotHardware();
     private Intake intake = new Intake(robot);
     private Trigger trigger =  new Trigger(robot);
     private TelemetryManager panelsTelemetry;
 
-    public static double velocity = 1600;
+    public static double velocity = 1390;
+    public static boolean runTrigger = false;
 
     private Launcher launcher;
 
@@ -42,12 +42,14 @@ public class ShooterTestPanels extends OpMode {
                 FlywheelPFTuningPanels.class
         );
     }
+    @Override
+    public void start() {
+        trigger.forceFlickDown();
+    }
 
     @Override
     public void loop() {
-        if (gamepad1.a) {
-            intakePower = 1;
-        } else if (gamepad1.b) {
+        if (gamepad1.b) {
             intakePower = 1;
             trigger.pulseFire(launcher.goodShooterConfig(), true);
         } else if (gamepad1.y) {
@@ -61,6 +63,7 @@ public class ShooterTestPanels extends OpMode {
             intakePower = 0.0;
             trigger.runTrigger(0); // try this
         }
+        trigger.updateFlick(gamepad1.a);
         intake.setIntakePower(intakePower);
         launcher.setLauncher(velocity);
 

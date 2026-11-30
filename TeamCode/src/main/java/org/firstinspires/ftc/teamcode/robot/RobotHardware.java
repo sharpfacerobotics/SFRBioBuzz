@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.TouchSensor;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.util.RobotLog;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 
@@ -63,8 +64,11 @@ public class RobotHardware {
         RevHubOrientationOnRobot orientationOnRobot = new RevHubOrientationOnRobot(logoDirection, usbDirection);
         imu.initialize(new IMU.Parameters(orientationOnRobot));
         */
+        RobotLog.ii("TurretDebug", "RobotHardware INIT drivetrain");
         initDrivetrain(hardwareMap);
+        RobotLog.ii("TurretDebug", "RobotHardware INIT flywheel motors");
         initLaunchMotor(hardwareMap);
+        RobotLog.ii("TurretDebug", "RobotHardware INIT intake and trigger");
         initIntakeTransferTrigger(hardwareMap);
         //initFlowerRamp(hardwareMap);
         //initHood(hardwareMap);
@@ -93,6 +97,7 @@ public class RobotHardware {
         flowerRampServoLeft = hardwareMap.get(Servo.class, RobotConfig.FLOWER_RAMP_SERVO_LEFT);
         flowerRampServoRight = hardwareMap.get(Servo.class, RobotConfig.FLOWER_RAMP_SERVO_RIGHT);
     }
+
 
     public void initLaunchMotor(HardwareMap hardwareMap) {
         voltageSensor = hardwareMap.voltageSensor.iterator().next();
@@ -124,10 +129,14 @@ public class RobotHardware {
     public void initTurret(HardwareMap hardwareMap) {
         //turretServo1 = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO_NAME_1);
         //turretServo2 = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO_NAME_2);
+        RobotLog.ii("TurretDebug", "RobotHardware INIT continuous-rotation servo turret_servo_1");
         turretServo = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO_NAME_1);
         turretServo.setDirection(CRServo.Direction.FORWARD);
+        RobotLog.ii("TurretDebug", "RobotHardware INIT encoder lookup intake_motor");
         turretEncoder = hardwareMap.get(DcMotorEx.class, RobotConfig.INTAKE_MOTOR); // since its plugged into the trigger motor's encoder slot
+        RobotLog.ii("TurretDebug", "RobotHardware INIT hall sensor turret_hall");
         turretHallEffect = hardwareMap.get(TouchSensor.class, RobotConfig.TURRET_HALL);
+        RobotLog.ii("TurretDebug", "RobotHardware INIT turret hardware mapped");
         //preShooterBeamBreak = hardwareMap.get(DigitalChannel.class, RobotConfig.PRE_SHOOTER_BEAM_BREAK);
         //preShooterBeamBreak.setMode(DigitalChannel.Mode.INPUT);
     }
