@@ -33,7 +33,6 @@ import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.teamcode.robot.Intake;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
 
@@ -42,7 +41,6 @@ public class SIMPLETEST extends OpMode {
     public static double intakePower = 0.0;
     public static double currVoltage = 0.0;
     private RobotHardware robot = new RobotHardware();
-    private Intake intake = new Intake(robot);
     private Trigger trigger =  new Trigger(robot);
     @Override
     public void init() {

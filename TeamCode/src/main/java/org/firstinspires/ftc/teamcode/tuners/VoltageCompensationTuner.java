@@ -39,9 +39,8 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.robot.Robot;
 
+import org.firstinspires.ftc.teamcode.robot.Gate;
 import org.firstinspires.ftc.teamcode.robot.Intake;
-import org.firstinspires.ftc.teamcode.robot.Launcher;
-import org.firstinspires.ftc.teamcode.robot.PollenLauncher;
 import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
@@ -54,7 +53,7 @@ public class VoltageCompensationTuner extends OpMode {
     public static double power = 0.7;
     public static double error;
     private RobotHardware robot = new RobotHardware();
-    private PollenLauncher launcher;
+    private Gate gate;
     private Intake intake;
     private Trigger trigger;
     private TelemetryManager panelsTelemetry;
@@ -62,8 +61,10 @@ public class VoltageCompensationTuner extends OpMode {
     public void init() {
         robot.initLaunchMotor(hardwareMap);
         robot.initIntakeTransferTrigger(hardwareMap);
-        launcher = new PollenLauncher(robot);
-        intake = new Intake(robot);
+        robot.initFlowerRamp(hardwareMap);
+        intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
+        gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
+        gate.close();
         trigger = new Trigger(robot);
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
 
@@ -74,14 +75,16 @@ public class VoltageCompensationTuner extends OpMode {
     @Override
     public void loop() {
         error = 1550 - robot.launchMotorPollen.getVelocity();
-        currVoltage = hardwareMap.voltageSensor.iterator().next().getVoltage();
-        launcher.setPower(compensateForVoltage(power));
+        currVoltage = robot.voltageSensor.getVoltage();
+        robot.launchMotorPollen.setPower(compensateForVoltage(power));
         if (gamepad1.y) {
-            intake.updateIntake(true, false, false);
-            trigger.runTrigger(1.0);
+            gate.open();
+            intake.updateIntake(true, false);
+            trigger.runTrigger(gate.gateActuallyOpen() ? 1.0 : 0.0);
         } else {
-            intake.updateIntake(false, false, false);
-            trigger.runTrigger(0.0);
+            trigger.stopFiring();
+            gate.close();
+            intake.updateIntake(false, false);
         }
         panelsTelemetry.addData("Target Velocity (totally)", 1550);
         panelsTelemetry.addData("Current Velocity1", robot.launchMotorPollen.getVelocity());
@@ -93,6 +96,12 @@ public class VoltageCompensationTuner extends OpMode {
 
         panelsTelemetry.update(telemetry);
     }
+    @Override
+    public void stop() {
+        trigger.stopFiring();
+        gate.close();
+    }
+
     private double compensateForVoltage(double pow) {
         if (Double.isFinite(currVoltage) && currVoltage > 8.0) {
             pow *= Math.signum(RobotConfig.LAUNCH_NOMINAL_VOLTAGE / currVoltage - 1)

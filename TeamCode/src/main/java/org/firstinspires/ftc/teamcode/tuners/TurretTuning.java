@@ -30,7 +30,7 @@ public class TurretTuning extends OpMode {
         robot.initTurret(hardwareMap);
         robot.initDrivetrain(hardwareMap);
         turret = new Turret(robot);
-        drivetrain = new Drivetrain(robot);
+        drivetrain = new Drivetrain(hardwareMap);
         robot.pinpoint.resetPosAndIMU();
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
@@ -53,7 +53,7 @@ public class TurretTuning extends OpMode {
 
         drivetrain.drive(axial, lateral, yaw);
 
-        robot.pinpoint.update();
+        drivetrain.follower.update();
 
         ShooterConfig.currentRobotHeading =
                 robot.pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
@@ -61,8 +61,8 @@ public class TurretTuning extends OpMode {
                 robot.pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.RADIANS);
 
         double headingRadians = Math.toRadians(targetHeadingDegrees);
-        ShooterConfig.elementVelocity[0] = Math.cos(headingRadians);
-        ShooterConfig.elementVelocity[1] = Math.sin(headingRadians);
+        ShooterConfig.pollenElementVelocity[0] = Math.cos(headingRadians);
+        ShooterConfig.pollenElementVelocity[1] = Math.sin(headingRadians);
 
         turret.updateTurretVals();
 

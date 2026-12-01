@@ -35,15 +35,13 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.robot.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.RobotConfig;
-import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 @TeleOp(name="DriveTest", group="Tests")
 public class DrivetrainTest extends OpMode {
-    private RobotHardware robot = new RobotHardware();
-    private Drivetrain drivetrain = new Drivetrain(robot);
+    private Drivetrain drivetrain;
     @Override
     public void init() {
         telemetry.addData("Status", "Initialized");
-        robot.initDrivetrain(hardwareMap);
+        drivetrain = new Drivetrain(hardwareMap);
     }
     @Override
     public void loop() {
@@ -56,6 +54,7 @@ public class DrivetrainTest extends OpMode {
             lateral = 1.0;
         }
         drivetrain.drive(axial, lateral, yaw);
+        drivetrain.follower.update();
         telemetry.addData("Status", "Running");
         telemetry.addData("axial", axial);
         telemetry.addData("lateral", lateral);

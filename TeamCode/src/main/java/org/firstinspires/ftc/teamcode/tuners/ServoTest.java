@@ -5,11 +5,13 @@ import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
+
+import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 @TeleOp(name="ServoTest", group="Tuners")
 public class ServoTest extends OpMode {
     private Servo servo1;
-    public static String name = "flicker_servo";
-    public static double pos = 0.0;
+    public static String name = RobotConfig.POLLEN_GATE_SERVO;
+    public static double pos = RobotConfig.POLLEN_GATE_CLOSED_POS;
     @Override
     public void init() {
         servo1 = hardwareMap.get(Servo.class, name);

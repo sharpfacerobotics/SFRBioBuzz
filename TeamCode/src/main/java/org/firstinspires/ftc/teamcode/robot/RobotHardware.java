@@ -38,7 +38,6 @@ public class RobotHardware {
     public DcMotorEx intakeMotor;
     public Servo flowerRampServoLeft;
     public Servo flowerRampServoRight;
-    public Servo flicker;
 
     public ServoImplEx light;
 

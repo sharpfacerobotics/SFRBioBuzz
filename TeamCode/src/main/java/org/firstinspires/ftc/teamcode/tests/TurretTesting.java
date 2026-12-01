@@ -13,6 +13,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.robot.Drivetrain;
+import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
 import org.firstinspires.ftc.teamcode.robot.Turret;
@@ -32,10 +33,8 @@ public class TurretTesting extends OpMode {
     @Override
     public void init() {
         robot.initTurret(hardwareMap);
-        robot.initDrivetrain(hardwareMap);
         turret = new Turret(robot);
-        drivetrain = new Drivetrain(robot);
-        drivetrain.init(hardwareMap);
+        drivetrain = new Drivetrain(hardwareMap);
 
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
@@ -61,14 +60,10 @@ public class TurretTesting extends OpMode {
 
         drivetrain.follower.update();
 
-        ShooterConfig.currentRobotHeading =
-                drivetrain.getRobotHeading();
-        ShooterConfig.currentRobotAngularVel =
-                drivetrain.getRobotAngularVelocity();
-
-        shooterConfig.calculateShootingConfig(0.0, drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(),"red"), drivetrain.getRobotTranslationalVelocity(), 0.0,
-                ShooterConfig.currentRobotHeading, ShooterConfig.currentRobotAngularVel);
-        double dist = Math.hypot(drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(),"red")[0], drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(),"red")[1]);
+        shooterConfig.calculateShootingConfig(drivetrain.follower.pose(), drivetrain.getRobotTranslationalVelocity(),
+                drivetrain.getRobotHeading(), drivetrain.getRobotAngularVelocity(), RobotConfig.AllianceColor.RED);
+        double[] toHive = Drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), RobotConfig.AllianceColor.RED);
+        double dist = Math.hypot(toHive[0], toHive[1]);
         if (dist > 10) {
             turret.updateTurret();
         }
@@ -90,8 +85,8 @@ public class TurretTesting extends OpMode {
         telemetry.addData("x", drivetrain.follower.pose().x());
         telemetry.addData("y", drivetrain.follower.pose().y());
 
-        telemetry.addData("targetDist0", drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(),"red")[0]);
-        telemetry.addData("targetDist1", drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(),"red")[1]);
+        telemetry.addData("targetDist0", toHive[0]);
+        telemetry.addData("targetDist1", toHive[1]);
 
         panelsTelemetry.update(telemetry);
     }
