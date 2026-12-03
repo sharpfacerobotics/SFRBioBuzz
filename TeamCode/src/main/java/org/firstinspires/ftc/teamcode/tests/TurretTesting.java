@@ -34,8 +34,7 @@ public class TurretTesting extends OpMode {
         robot.initTurret(hardwareMap);
         robot.initDrivetrain(hardwareMap);
         turret = new Turret(robot);
-        drivetrain = new Drivetrain(robot);
-        drivetrain.init(hardwareMap);
+        drivetrain = new Drivetrain(hardwareMap);
 
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();

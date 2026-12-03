@@ -29,21 +29,46 @@
 
 package org.firstinspires.ftc.teamcode.tests;
 
+import static com.pedropathing.api.Paths.line;
+import static com.pedropathing.api.Paths.path;
+
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.robot.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.RobotConfig;
-import org.firstinspires.ftc.teamcode.robot.RobotHardware;
-@TeleOp(name="DriveTest", group="OpMode")
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import bass.BassPlanner;
+import bass.config.Configuration;
+import bass.geometry.Node2D;
+import bass.mapping.Bounds;
+
+@TeleOp(name="DriveTest", group="Tests")
 public class DrivetrainTest extends OpMode {
-    private RobotHardware robot = new RobotHardware();
-    private Drivetrain drivetrain = new Drivetrain(robot);
+    private Drivetrain drivetrain;
+    private BassPlanner planner;
+    private Configuration configuration = new Configuration(12, new Bounds(new Node2D(0,0), 141.5, 141.5));
+    private final PoseFactory poseFactory = PoseFactory.degrees();
+    private final Pose parkPt = poseFactory.of(10.3886, 97.2314, 0);
+
     @Override
     public void init() {
         telemetry.addData("Status", "Initialized");
-        robot.initDrivetrain(hardwareMap);
+        drivetrain = new Drivetrain(hardwareMap);
+        planner = new BassPlanner(configuration);
+
+    }
+    @Override
+    public void start() {
+        drivetrain.follower.setPose(poseFactory.of(8.5682, 8.3108, 90));
     }
     @Override
     public void loop() {
@@ -54,8 +79,21 @@ public class DrivetrainTest extends OpMode {
             lateral = -1.0;
         } else if (gamepad1.b) {
             lateral = 1.0;
+        } else if (gamepad1.aWasPressed()) {
+            planner.findPath(new Node2D(drivetrain.follower.pose().x(), drivetrain.follower.pose().y()), new Node2D(parkPt.x(), parkPt.y()), drivetrain.follower.pose().heading());
+            List<Path> paths = new ArrayList<>();
+            List<Node2D> pts = planner.getResultList();
+            for (int i = 0; i < pts.size() - 1; ++i) {
+                paths.add(line(nodeToPose(pts.get(i)), nodeToPose(pts.get(i+1))).constant(drivetrain.follower.pose().heading()));
+            }
+            drivetrain.follower.follow(path(paths.toArray(new Path[0])));
+
+        } else {
+            if (!drivetrain.follower.following() || axial != 0.0 || lateral != 0.0 || yaw != 0.0) {
+                drivetrain.drive(axial, lateral, yaw);
+            }
         }
-        drivetrain.drive(axial, lateral, yaw);
+        drivetrain.follower.update();
         telemetry.addData("Status", "Running");
         telemetry.addData("axial", axial);
         telemetry.addData("lateral", lateral);
@@ -63,5 +101,9 @@ public class DrivetrainTest extends OpMode {
     }
     private static double applyDeadband(double value) {
         return Math.abs(value) < RobotConfig.STICK_DEADBAND ? 0.0 : value;
+    }
+
+    private Pose nodeToPose(Node2D node) {
+        return poseFactory.of(node.x, node.y, drivetrain.follower.pose().heading());
     }
 }

@@ -30,7 +30,7 @@ public class TurretTuning extends OpMode {
         robot.initTurret(hardwareMap);
         robot.initDrivetrain(hardwareMap);
         turret = new Turret(robot);
-        drivetrain = new Drivetrain(robot);
+        drivetrain = new Drivetrain(hardwareMap);
         robot.pinpoint.resetPosAndIMU();
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();

@@ -50,8 +50,7 @@ public class CompTeleopRed extends OpMode {
     @Override
     public void init() {
         robot.init(hardwareMap);
-        drivetrain = new Drivetrain(robot);
-        drivetrain.init(hardwareMap);
+        drivetrain = new Drivetrain(hardwareMap);
         intake = new Intake(robot);
         trigger = new Trigger(robot);
         launcher = new Launcher(robot);

@@ -45,6 +45,6 @@ dependencies {
 
     // Plain-JVM unit tests for robot math (run: gradlew :TeamCode:testDebugUnitTest)
     testImplementation 'junit:junit:4.13.2'
-
+    implementation files('libs/Bass-0.1.1.jar')
     implementation 'dev.frozenmilk.sinister:Sloth:0.3.2'
 }

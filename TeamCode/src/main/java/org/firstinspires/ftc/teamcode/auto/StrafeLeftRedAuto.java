@@ -46,8 +46,7 @@ public class StrafeLeftRedAuto extends OpMode {
         robot = new RobotHardware();
         robot.init(hardwareMap);
         shooterConfig =  new ShooterConfig();
-        drivetrain = new Drivetrain(robot);
-        drivetrain.init(hardwareMap);
+        drivetrain = new Drivetrain(hardwareMap);
         drivetrain.follower.setPose(start);
         drivetrain.follower.update();
         turret = new Turret(robot);

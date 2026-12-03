@@ -139,8 +139,7 @@ public abstract class ParallelAutoInsideBase extends OpMode {
         robot = new RobotHardware();
         robot.init(hardwareMap);
 
-        drivetrain = new Drivetrain(robot);
-        drivetrain.init(hardwareMap);            // builds the follower via Constants.create()
+        drivetrain = new Drivetrain(hardwareMap);
         drivetrain.follower.setPose(start);
         drivetrain.follower.update();
 
