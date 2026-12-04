@@ -125,8 +125,8 @@ public abstract class ParallelAutoInsideBase extends OpMode {
                 waitMs(5000),
                 shootCycle(),                            // 4000 ms: intake + trigger throughout; flicker after 3000 ms
                 run(() -> intakeWanted = true),          // intake for the entire route
-                //drivetrain.followPath(firstShootToFlowerShoot()),
-                //drivetrain.followPath(flowerShootToPark()),
+                drivetrain.followPath(firstShootToFlowerShoot()),
+                drivetrain.followPath(flowerShootToPark()),
                 run(() -> intakeWanted = false)
                 //shootCycle()                             // 4000 ms: intake + trigger throughout; flicker after 3000 ms
         );

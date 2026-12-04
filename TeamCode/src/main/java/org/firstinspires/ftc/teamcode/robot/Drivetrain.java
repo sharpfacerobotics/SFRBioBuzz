@@ -42,13 +42,12 @@ public class Drivetrain {
     }
 
     public void drive(double axial, double lateral, double yaw) {
-        DrivePowers powers = ManualDrive.fieldCentric(
+        ManualDrive.driveOrHold(
+                follower,
                 axial,
-                lateral,
-                yaw,
-                follower.pose().heading()
+                -lateral,
+                -yaw
         );
-        follower.manual(powers);
     }
     private void cancelAutoDrive() {
         follower.stop();
@@ -75,15 +74,15 @@ public class Drivetrain {
     public void manualRelocalize() {
         Pose currentPose = follower.pose();
         double currHeading = Math.toDegrees(currentPose.heading());
-        Pose newPose = p.of(8,8,currHeading);
+        Pose newPose = p.of(8,8,90);
         if (currentPose.x() < 48 && currentPose.y() < 48) {
-            newPose = p.of(8.5,8,currHeading);
+            newPose = p.of(8.5,8,90);
         } else if (currentPose.x() < 48 && currentPose.y() > 93) {
-            newPose = p.of(8.5,133,currHeading);
+            newPose = p.of(8.5,133,90);
         } else if (currentPose.x() > 93 && currentPose.y() < 48) {
-            newPose = p.of(133,8.5,currHeading);
+            newPose = p.of(133,8.5,90);
         } else if (currentPose.x() > 93 && currentPose.y() > 93) {
-            newPose = p.of(133,133.5,currHeading);
+            newPose = p.of(133,133.5,90);
         } else {
             return;
         }

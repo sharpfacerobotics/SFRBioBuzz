@@ -79,19 +79,22 @@ public class DrivetrainTest extends OpMode {
             lateral = -1.0;
         } else if (gamepad1.b) {
             lateral = 1.0;
-        } else if (gamepad1.aWasPressed()) {
+        } else if (gamepad1.aWasPressed() && drivetrain.follower.pose() != parkPt) {
             planner.findPath(new Node2D(drivetrain.follower.pose().x(), drivetrain.follower.pose().y()), new Node2D(parkPt.x(), parkPt.y()), drivetrain.follower.pose().heading());
             List<Path> paths = new ArrayList<>();
             List<Node2D> pts = planner.getResultList();
             for (int i = 0; i < pts.size() - 1; ++i) {
-                paths.add(line(nodeToPose(pts.get(i)), nodeToPose(pts.get(i+1))).constant(drivetrain.follower.pose().heading()));
+                paths.add(line(nodeToPose(pts.get(i)), nodeToPose(pts.get(i+1))).tangent());
             }
             drivetrain.follower.follow(path(paths.toArray(new Path[0])));
 
         } else {
             if (!drivetrain.follower.following() || axial != 0.0 || lateral != 0.0 || yaw != 0.0) {
                 drivetrain.drive(axial, lateral, yaw);
+            } else if (!drivetrain.follower.following()) {
+                drivetrain.drive(axial, lateral, yaw);
             }
+
         }
         drivetrain.follower.update();
         telemetry.addData("Status", "Running");

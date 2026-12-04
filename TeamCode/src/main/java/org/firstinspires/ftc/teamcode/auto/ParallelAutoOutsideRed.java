@@ -1,16 +1,32 @@
 package org.firstinspires.ftc.teamcode.auto;
 
+import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.groups.Groups.sequential;
+
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.ivy.Command;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 @Autonomous(name = "Parallel Auto Outside Red", group = "Auto")
-public class ParallelAutoOutsideRed extends ParallelAutoOutsideBase {
+public class ParallelAutoOutsideRed extends AutoBase {
     public ParallelAutoOutsideRed() {
-        alliance = "red";
-        start = p.of(40.6884, 9.056, 90);
-        garden = p.of(9.5373, 8.5448, 190);
-        shootGarden = p.of(31.5232, 118.5254, 270);
-        park = p.of(10.184, 96.062, -10);
-        firstShoot = p.of(40.7334, 15.4391, 90);
-        parkControl = p.of(33.9851, 86.0037, 0);
+        ALLIANCE = AllianceColor.RED;
+        start = PoseFactory.degrees().of(40.6884, 9.056, 90);
+    }
+
+    @Override
+    protected Command autoRoutine() {
+        return sequential(
+                toGardenSideShootOutside(),
+                shootCycle(),
+                run(() -> intakeWanted = true),
+                toGarden(),
+                waitMs(500),
+                toParkSideShootOutside(),
+                shootCycleForce(),
+                run(() -> intakeWanted = true),
+                toParkBottom(),
+                shootCycleForce()
+        );
     }
 }

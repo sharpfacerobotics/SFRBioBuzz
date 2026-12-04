@@ -1,7 +1,11 @@
 package org.firstinspires.ftc.teamcode.tests;
 
+import static com.pedropathing.api.Paths.line;
+import static com.pedropathing.api.Paths.path;
+
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -17,7 +21,15 @@ import org.firstinspires.ftc.teamcode.robot.Trigger;
 import org.firstinspires.ftc.teamcode.robot.Turret;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Queue;
+
+import bass.BassPlanner;
+import bass.config.Configuration;
+import bass.geometry.Node2D;
+import bass.mapping.Bounds;
+
 @TeleOp(name = "Testing", group = "Test")
 public class RobotTestTeleOp extends OpMode {
     private static final String POLLEN = "POLLEN";
@@ -25,10 +37,16 @@ public class RobotTestTeleOp extends OpMode {
     public static String ALLIANCE_COLOR = "red";
     public static final double TURRET_DEADZONE_IN = 16;
 
+    private BassPlanner planner;
+    private Configuration configuration = new Configuration(12, new Bounds(new Node2D(0,0), 141.5, 141.5));
+    private final PoseFactory poseFactory = PoseFactory.degrees();
+    private final Pose parkPtRed = poseFactory.of(10.3886, 97.2314, 0);
+    private final Pose parkPtBlue = poseFactory.of(129.4924, 48.4383, 0);
+    private Pose parkPt;
+
     private final RobotHardware robot = new RobotHardware();
     private final ElapsedTime runtime = new ElapsedTime();
     private final Queue<String> testQueue = new ArrayDeque<>();
-    private final PoseFactory poseFactory = PoseFactory.degrees();
     private final Pose redStart = poseFactory.of(8.3, 7.8, 180);
     private final Pose blueStart = poseFactory.of(82.4493, 136, 270);
 
@@ -44,7 +62,7 @@ public class RobotTestTeleOp extends OpMode {
     private boolean lastTurretModeButton;
     private boolean triggerWasPressed = false;
     private boolean manualTurret = false;
-    private final Pose startPose = poseFactory.of(132.75, 133, 0);
+    private final Pose startPose = poseFactory.of(8.5682, 8.3108, 90);
 
 
     @Override
@@ -61,9 +79,14 @@ public class RobotTestTeleOp extends OpMode {
         drivetrain.follower.update();
 
         testQueue.add("POLLEN");
-
+        if (ALLIANCE_COLOR.equalsIgnoreCase("red")) {
+            parkPt = parkPtRed;
+        } else if (ALLIANCE_COLOR.equalsIgnoreCase("blue")) {
+            parkPt = parkPtBlue;
+        }
         telemetry.addLine("Initialized");
         telemetry.update();
+        planner = new BassPlanner(configuration);
     }
 
     @Override
@@ -88,6 +111,7 @@ public class RobotTestTeleOp extends OpMode {
                 ShooterConfig.currentRobotHeading, ShooterConfig.currentRobotAngularVel, ALLIANCE_COLOR);
         double[] toHive = Drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), ALLIANCE_COLOR);
         double dist = Math.hypot(toHive[0], toHive[1]);
+
         if (manualTurret) {
             turret.manualSetPower(squareWithSign(gamepad2.left_stick_x));
             turret.updateTurretVals();
@@ -125,20 +149,18 @@ public class RobotTestTeleOp extends OpMode {
     }
 
     private void updateGamepadReads() {
-        double axial = applyDeadband(-gamepad1.left_stick_y);
-        double lateral = applyDeadband(gamepad1.left_stick_x);
-        double yaw = applyDeadband(gamepad1.right_stick_x);
+        double axial = squareWithSign(applyDeadband(-gamepad1.left_stick_y));
+        double lateral = squareWithSign(applyDeadband(gamepad1.left_stick_x));
+        double yaw = squareWithSign(applyDeadband(gamepad1.right_stick_x));
 
-        //drivetrain.drive(axial, lateral, yaw);
-
-        if (gamepad1.a || gamepad2.right_trigger > 0.1) {
+        if (gamepad1.right_trigger > 0.1 || gamepad2.right_trigger > 0.1) {
             intake.setIntakePower(1.0);
-        } else if (gamepad1.x) {
+        } else if (gamepad1.left_trigger > 0.1) {
             intake.setIntakePower(-1.0);
         } else {
-            intake.setIntakePower(0.4);
+            intake.setIntakePower(0.0);
         }
-        if (true) {
+        if (gamepad2.right_trigger > 0.1) {
             trigger.fire(launcher.goodShooterConfig(), true);
         } else if (gamepad2.y) {
             trigger.fire(true, true);
@@ -166,10 +188,31 @@ public class RobotTestTeleOp extends OpMode {
             drivetrain.manualRelocalize();
         }
 
+        if (gamepad1.aWasPressed()) {
+            planner.findPath(new Node2D(drivetrain.follower.pose().x(), drivetrain.follower.pose().y()), new Node2D(parkPt.x(), parkPt.y()), drivetrain.follower.pose().heading());
+            List<Path> paths = new ArrayList<>();
+            List<Node2D> pts = planner.getResultList();
+            for (int i = 0; i < pts.size() - 1; ++i) {
+                paths.add(line(nodeToPose(pts.get(i)), nodeToPose(pts.get(i+1))).tangent());
+            }
+            drivetrain.follower.follow(path(paths.toArray(new Path[0])));
+
+        } else {
+            if (!drivetrain.follower.following() || axial != 0.0 || lateral != 0.0 || yaw != 0.0) {
+                drivetrain.drive(axial, lateral, yaw);
+            } else if (!drivetrain.follower.following()) {
+                drivetrain.drive(axial, lateral, yaw);
+            }
+        }
+
 
         lastTurretZeroButton = gamepad2.right_stick_button;
         lastTurretModeButton = gamepad2.back;
         telemetry.addData("Drive axial / lateral / yaw", "%.2f / %.2f / %.2f",
                 axial, lateral, yaw);
+    }
+
+    private Pose nodeToPose(Node2D node) {
+        return poseFactory.of(node.x, node.y, drivetrain.follower.pose().heading());
     }
 }
