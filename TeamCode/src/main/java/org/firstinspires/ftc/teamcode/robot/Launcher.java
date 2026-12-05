@@ -27,10 +27,10 @@ public class Launcher {
     public static double kF = 0.00040171;
     public static double kS = 0.0845;
     public static double[] rawVoltage = {
-            8.5, 9.2, 10.5, 11.3, 12.5, 12.7
+            8.49, 9.1, 10.21, 10.47, 11.10, 11.38, 11.76, 12.19, 12.71
     };
     public static double[] compensationFactor = {
-            1.5, 1.4, 1.25, 1.1, 1.1, 1.1
+            1.2, 1.12, 1.17, 1.1, 1.18, 1.25, 1.1, 1, 1.1
     };
     private static final InterpLUT voltToCompensation = new InterpLUT(rawVoltage, compensationFactor);
     public static double VOLTAGE_COMPENSATION_REDUCTION_FACTOR = 1.2;

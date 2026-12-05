@@ -11,6 +11,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 public class OppositeShootBlue extends AutoBase {
     public OppositeShootBlue() {
         ALLIANCE = AllianceColor.BLUE;
+        AUTO_SIDE = AutoSide.INSIDE;
         start = PoseFactory.degrees().of(82.8118, 8.6605, 90);
     }
 
@@ -22,7 +23,8 @@ public class OppositeShootBlue extends AutoBase {
                 shootCycle(),
                 run(() -> intakeWanted = true),
                 toParkTop(),
-                shootCycleForce()
+                shootCycleForce(),
+                end()
         );
     }
 }

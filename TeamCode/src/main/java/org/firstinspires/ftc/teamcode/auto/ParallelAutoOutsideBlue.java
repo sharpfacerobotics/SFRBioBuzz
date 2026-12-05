@@ -11,6 +11,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 public class ParallelAutoOutsideBlue extends AutoBase {
     public ParallelAutoOutsideBlue() {
         ALLIANCE = AllianceColor.BLUE;
+        AUTO_SIDE = AutoSide.OUTSIDE;
         start = PoseFactory.degrees().of(105.8883, 132.8487, 270);
     }
 
@@ -18,6 +19,7 @@ public class ParallelAutoOutsideBlue extends AutoBase {
     protected Command autoRoutine() {
         return sequential(
                 toGardenSideShootOutside(),
+                waitMs(2000),
                 shootCycle(),
                 run(() -> intakeWanted = true),
                 toGarden(),
@@ -26,7 +28,9 @@ public class ParallelAutoOutsideBlue extends AutoBase {
                 shootCycleForce(),
                 run(() -> intakeWanted = true),
                 toParkBottom(),
-                shootCycleForce()
+                shootCycleForce(),
+                run(() -> intakeWanted = false),
+                end()
         );
     }
 }

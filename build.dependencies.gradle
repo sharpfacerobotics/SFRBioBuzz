@@ -6,9 +6,6 @@ repositories {
         url = uri("https://www.jitpack.io")
     }
     maven {
-        url = uri("https://repo.dairy.foundation/releases")
-    }
-    maven {
         url = uri("https://repo.dairy.foundation/snapshots")
     }
     google()

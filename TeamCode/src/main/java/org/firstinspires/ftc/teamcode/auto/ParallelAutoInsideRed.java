@@ -11,17 +11,21 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 public class ParallelAutoInsideRed extends AutoBase {
     public ParallelAutoInsideRed() {
         ALLIANCE = AllianceColor.RED;
+        AUTO_SIDE = AutoSide.INSIDE;
         start = PoseFactory.degrees().of(58.6072, 10.1332, 90);
     }
 
     @Override
     protected Command autoRoutine() {
         return sequential(
-                run(() -> intakeWanted = true),
                 toGardenSideShootInside(),
-                waitMs(5000),
+                waitMs(2000),
+                run(() -> intakeWanted = true),
+                shootCycle(),
                 toParkTop(),
-                shootCycleForce()
+                shootCycleForce(),
+                run(() -> intakeWanted = false),
+                end()
         );
     }
 }

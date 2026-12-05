@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.auto;
 
+import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
 import com.pedropathing.api.PoseFactory;
@@ -10,6 +11,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 public class StrafeLeftRedAuto extends AutoBase {
     public StrafeLeftRedAuto() {
         ALLIANCE = AllianceColor.RED;
+        AUTO_SIDE = AutoSide.OUTSIDE;
         start = PoseFactory.degrees().of(9.8, 82.2, 0);
     }
 
@@ -18,7 +20,10 @@ public class StrafeLeftRedAuto extends AutoBase {
         return sequential(
                 run(() -> intakeWanted = true),
                 toParkBottom(),
-                shootCycleForce()
+                waitMs(2000),
+                shootCycleForce(),
+                run(() -> intakeWanted = false),
+                end()
         );
     }
 }
