@@ -67,7 +67,7 @@ public class HiveVision {
         double total = 0;
 
         for (LLResultTypes.FiducialResult fiducial : fiducials) {
-            total += fiducial.getTargetXPixels();
+            total += fiducial.getTargetArea();
         }
 
         return total / fiducials.size();
@@ -89,7 +89,8 @@ public class HiveVision {
         robot.limelight.pipelineSwitch(0);
         LLResult result = robot.limelight.getLatestResult();
         if (result == null || !result.isValid()) {
-            tipState = "some_SIDE";
+            tipState = Drivetrain.getReversedPedroNaiveTipState(allianceColor);
+            return;
         }
 
         List<LLResultTypes.FiducialResult> fiducials = result.getFiducialResults();

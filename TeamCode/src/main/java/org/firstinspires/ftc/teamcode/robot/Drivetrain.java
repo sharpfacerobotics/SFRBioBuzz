@@ -67,6 +67,9 @@ public class Drivetrain {
         for (int i = 0; i < pts.size() - 1; ++i) {
             paths.add(line(nodeToPose(pts.get(i)), nodeToPose(pts.get(i+1))).tangent());
         }
+        if (paths.isEmpty()) {
+            return null;
+        }
         return path(paths.toArray(new Path[0]));
     }
     private Pose nodeToPose(Node2D node) {
@@ -90,8 +93,7 @@ public class Drivetrain {
         }
         follower.setPose(newPose);
     }
-
-        public Command followPath(Path path, double timeLimit) {
+    public Command followPath(Path path, double timeLimit) {
         final ElapsedTime driveTimer = new ElapsedTime();
         return Command.build()
                 .setStart(() -> {
@@ -107,6 +109,14 @@ public class Drivetrain {
                 })
                 .setDone(() -> !follower.isBusy() || driveTimer.seconds() > timeLimit)
                 .setEnd(endCondition -> follower.stop());
+    }
+
+    public void followPath(Path path) {
+        if (path != null) {
+            follower.follow(path);
+        } else {
+            follower.stop();
+        }
     }
 
     public static double[] getPedroDistanceToHive(Pose currentPose, String allianceColor){

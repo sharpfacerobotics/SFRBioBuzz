@@ -19,7 +19,7 @@ public class OppositeShootBlue extends AutoBase {
     protected Command autoRoutine() {
         return sequential(
                 toParkSideShootInside(),
-                waitMs(18000),
+                waitMs(13000),
                 shootCycle(),
                 run(() -> intakeWanted = true),
                 toParkTop(),

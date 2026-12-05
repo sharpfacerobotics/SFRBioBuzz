@@ -22,6 +22,7 @@ public class ParallelAutoOutsideBlue extends AutoBase {
                 waitMs(2000),
                 shootCycle(),
                 run(() -> intakeWanted = true),
+                toPreGarden(),
                 toGarden(),
                 waitMs(500),
                 toParkSideShootOutside(),
@@ -29,7 +30,6 @@ public class ParallelAutoOutsideBlue extends AutoBase {
                 run(() -> intakeWanted = true),
                 toParkBottom(),
                 shootCycleForce(),
-                run(() -> intakeWanted = false),
                 end()
         );
     }

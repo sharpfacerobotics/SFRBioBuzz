@@ -362,9 +362,9 @@ public class Turret {
     }
 
     public boolean goodTurretConfig() {
-        return turretState == TurretState.AIMING
+        return (turretState == TurretState.AIMING
                 && Math.abs(currPos - activeTargetTicks)
-                <= RobotConfig.TURRET_TICK_TOLERANCE;
+                <= RobotConfig.TURRET_TICK_TOLERANCE) || turretState == TurretState.MANUAL;
     }
     public double getCurrPos() {
         return currPos;

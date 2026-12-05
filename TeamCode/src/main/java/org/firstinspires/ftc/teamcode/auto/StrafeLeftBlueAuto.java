@@ -22,7 +22,6 @@ public class StrafeLeftBlueAuto extends AutoBase {
                 toParkBottom(),
                 waitMs(2000),
                 shootCycleForce(),
-                run(() -> intakeWanted = false),
                 end()
         );
     }

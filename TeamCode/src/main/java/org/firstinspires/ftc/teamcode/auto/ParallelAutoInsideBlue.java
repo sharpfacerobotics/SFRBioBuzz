@@ -20,11 +20,10 @@ public class ParallelAutoInsideBlue extends AutoBase {
         return sequential(
                 toGardenSideShootInside(),
                 waitMs(2000),
-                run(() -> intakeWanted = true),
                 shootCycle(),
+                run(() -> intakeWanted = true),
                 toParkTop(),
                 shootCycleForce(),
-                run(() -> intakeWanted = false),
                 end()
         );
     }

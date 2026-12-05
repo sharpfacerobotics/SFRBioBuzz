@@ -30,7 +30,6 @@ public class ParallelAutoOutsideRed extends AutoBase {
                 run(() -> intakeWanted = true),
                 toParkBottom(),
                 shootCycleForce(),
-                run(() -> intakeWanted = false),
                 end()
         );
     }

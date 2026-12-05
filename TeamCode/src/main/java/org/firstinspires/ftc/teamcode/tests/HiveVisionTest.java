@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
+import org.firstinspires.ftc.teamcode.robot.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.HiveVision;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 
@@ -16,10 +17,11 @@ public class HiveVisionTest extends LinearOpMode {
         // Initialize robot hardware
         RobotHardware robot = new RobotHardware();
         robot.initVision(hardwareMap);
+        robot.initDrivetrain(hardwareMap);
 
         // Initialize HiveVision
         HiveVision hiveVision = new HiveVision(robot);
-
+        Drivetrain drivetrain = new Drivetrain(hardwareMap);
         String allianceColor = "RED";
 
         telemetry.addLine("Hive Vision Initialized");
