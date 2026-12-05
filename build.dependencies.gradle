@@ -29,7 +29,6 @@ dependencies {
     implementation 'com.pedropathing.ivy:pedro:1.1.1'
     implementation 'com.pedropathing:tuning:1.0.3'
 
-    implementation("org.codeblooded.ftcodesim:ftcodesim:0.3.1-beta")
     testImplementation "junit:junit:4.13.2"
     testImplementation 'org.mockito:mockito-core:5.25.0'
 }

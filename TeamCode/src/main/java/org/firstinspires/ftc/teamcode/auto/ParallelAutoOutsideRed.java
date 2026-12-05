@@ -12,7 +12,7 @@ public class ParallelAutoOutsideRed extends AutoBase {
     public ParallelAutoOutsideRed() {
         ALLIANCE = AllianceColor.RED;
         AUTO_SIDE = AutoSide.OUTSIDE;
-        start = PoseFactory.degrees().of(40.6884, 9.056, 90);
+        start = PoseFactory.degrees().of(38.13, 7.83, 90);
     }
 
     @Override
@@ -22,6 +22,7 @@ public class ParallelAutoOutsideRed extends AutoBase {
                 waitMs(2000),
                 shootCycle(),
                 run(() -> intakeWanted = true),
+                toPreGarden(),
                 toGarden(),
                 waitMs(500),
                 toParkSideShootOutside(),

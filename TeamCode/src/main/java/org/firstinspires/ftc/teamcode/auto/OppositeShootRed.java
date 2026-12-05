@@ -12,7 +12,7 @@ public class OppositeShootRed extends AutoBase {
     public OppositeShootRed() {
         ALLIANCE = AllianceColor.RED;
         AUTO_SIDE = AutoSide.INSIDE;
-        start = PoseFactory.degrees().of(57.8, 132, 270);
+        start = PoseFactory.degrees().of(57.02, 139.78, 270);
     }
 
     @Override

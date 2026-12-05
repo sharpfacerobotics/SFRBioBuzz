@@ -12,7 +12,7 @@ public class ParallelAutoInsideBlue extends AutoBase {
     public ParallelAutoInsideBlue() {
         ALLIANCE = AllianceColor.BLUE;
         AUTO_SIDE = AutoSide.INSIDE;
-        start = PoseFactory.degrees().of(82.1118, 132.5591, 270);
+        start = PoseFactory.degrees().of(84.07, 139.19, 270);
     }
 
     @Override

@@ -12,7 +12,7 @@ public class StrafeLeftRedAuto extends AutoBase {
     public StrafeLeftRedAuto() {
         ALLIANCE = AllianceColor.RED;
         AUTO_SIDE = AutoSide.OUTSIDE;
-        start = PoseFactory.degrees().of(9.8, 82.2, 0);
+        start = PoseFactory.degrees().of(3.1, 80.84, 0);
     }
 
     @Override

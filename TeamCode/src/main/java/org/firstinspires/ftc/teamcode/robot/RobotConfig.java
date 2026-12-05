@@ -106,7 +106,7 @@ public class RobotConfig {
 
     // Turret
     public static final double TURRET_POWER = 0.5;
-    public static final double TURRET_TICK_TOLERANCE = 80;
+    public static final double TURRET_TICK_TOLERANCE = 60;
     public static final double TURRET_HEADING_TOLERANCE = 0.05;
     public static final double TURRET_LIMIT_TICK_TOLERANCE = 10
             ;

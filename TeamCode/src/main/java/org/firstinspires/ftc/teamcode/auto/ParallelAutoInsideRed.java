@@ -12,13 +12,14 @@ public class ParallelAutoInsideRed extends AutoBase {
     public ParallelAutoInsideRed() {
         ALLIANCE = AllianceColor.RED;
         AUTO_SIDE = AutoSide.INSIDE;
-        start = PoseFactory.degrees().of(58.6072, 10.1332, 90);
+        start = PoseFactory.degrees().of(56.3972, 7.33, 90);
     }
 
     @Override
     protected Command autoRoutine() {
         return sequential(
                 toGardenSideShootInside(),
+                toShootInsideOrWait(),
                 waitMs(2000),
                 run(() -> intakeWanted = true),
                 shootCycle(),

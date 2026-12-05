@@ -64,7 +64,7 @@ public class TurretTuning extends OpMode {
         ShooterConfig.elementVelocity[0] = Math.cos(headingRadians);
         ShooterConfig.elementVelocity[1] = Math.sin(headingRadians);
 
-        turret.updateTurretVals();
+        turret.updateTurret();
 
         double targetTicks = turret.getActiveTargetTicks();
         double currentTicks = turret.getCurrPos();
