@@ -35,7 +35,7 @@ public class HiveVisionTest extends LinearOpMode {
             hiveVision.updateRead(allianceColor);
 
             // Display hive tip state
-            telemetry.addData("Hive Tip State", hiveVision.getHiveTipState());
+            telemetry.addData("Hive Tip State", hiveVision.getHiveTipState(allianceColor));
             telemetry.addData("size", hiveVision.getAverageTa());
             telemetry.update();
         }

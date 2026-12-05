@@ -88,6 +88,9 @@ public class HiveVision {
     private void updateHiveTipState(String allianceColor) {
         robot.limelight.pipelineSwitch(0);
         LLResult result = robot.limelight.getLatestResult();
+        if (result == null || !result.isValid()) {
+            tipState = "some_SIDE";
+        }
 
         List<LLResultTypes.FiducialResult> fiducials = result.getFiducialResults();
 
@@ -114,10 +117,11 @@ public class HiveVision {
             }
         }
 
-        tipState = "some_SIDE";
+        tipState = Drivetrain.getReversedPedroNaiveTipState(allianceColor);
     }
 
-    public String getHiveTipState() {
+    public String getHiveTipState(String color) {
+        updateHiveTipState(color);
         return tipState;
     }
 

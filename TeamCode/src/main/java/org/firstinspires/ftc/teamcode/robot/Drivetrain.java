@@ -19,6 +19,8 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import com.pedropathing.follower.Follower;
+import com.qualcomm.robotcore.util.ElapsedTime;
+
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import java.util.ArrayList;
@@ -31,7 +33,7 @@ import bass.mapping.Bounds;
 
 public class Drivetrain {
 
-    public Follower follower;
+    public static Follower follower;
     private final PoseFactory p = PoseFactory.degrees(); // add this
     public boolean autoDriving = false;
     private Configuration configuration = new Configuration(12, new Bounds(new Node2D(0,0), 141.5, 141.5));
@@ -89,13 +91,22 @@ public class Drivetrain {
         follower.setPose(newPose);
     }
 
-    public Command followPath(Path path) {
+        public Command followPath(Path path, double timeLimit) {
+        final ElapsedTime driveTimer = new ElapsedTime();
         return Command.build()
-                .setStart(() -> follower.follow(path))
+                .setStart(() -> {
+                    if (path != null) {
+                        follower.follow(path);
+                    } else {
+                        follower.stop();
+                    }
+                    driveTimer.reset();
+                })
                 .setExecute(() -> {
                     // follower.update() runs in loop()
                 })
-                .setDone(() -> !follower.isBusy());
+                .setDone(() -> !follower.isBusy() || driveTimer.seconds() > timeLimit)
+                .setEnd(endCondition -> follower.stop());
     }
 
     public static double[] getPedroDistanceToHive(Pose currentPose, String allianceColor){
@@ -117,6 +128,13 @@ public class Drivetrain {
         }
         else{
             return vector2;
+        }
+    }
+    public static String getReversedPedroNaiveTipState(String allianceColor) {
+        if (allianceColor.equalsIgnoreCase("red")) {
+            return (follower.pose().y() >= 70.75 ? "GARDEN_SIDE" : "OPPOSITE_GARDEN");
+        } else {
+            return (follower.pose().y() < 70.75 ? "GARDEN_SIDE" : "OPPOSITE_GARDEN");
         }
     }
     public double getRobotHeading(){return Math.toDegrees(follower.pose().heading());}
