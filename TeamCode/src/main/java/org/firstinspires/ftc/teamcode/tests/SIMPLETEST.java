@@ -41,10 +41,11 @@ public class SIMPLETEST extends OpMode {
     public static double intakePower = 0.0;
     public static double currVoltage = 0.0;
     private RobotHardware robot = new RobotHardware();
-    private Trigger trigger =  new Trigger(robot);
+    private Trigger trigger;
     @Override
     public void init() {
         robot.init(hardwareMap);
+        trigger = new Trigger(robot.triggerMotor, robot.transferMotor);
     }
     @Override
     public void loop() {

@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.robot.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.Gate;
 import org.firstinspires.ftc.teamcode.robot.Intake;
 import org.firstinspires.ftc.teamcode.robot.PollenLauncher;
-import org.firstinspires.ftc.teamcode.robot.PoseStorage;
+import org.firstinspires.ftc.teamcode.robot.DataStorage;
 import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
@@ -36,7 +36,7 @@ public class RobotTestTeleOp extends OpMode {
     private PollenLauncher launcher;
     private Turret turret;
     private ShooterConfig shooterConfig;
-    private final PoseStorage poseStorage = new PoseStorage();
+    private final DataStorage dataStorage = new DataStorage();
     public static String selectedElement = POLLEN;
     private boolean lastTurretZeroButton;
     private boolean lastTurretModeButton;
@@ -50,14 +50,14 @@ public class RobotTestTeleOp extends OpMode {
         robot.init(hardwareMap);
         drivetrain = new Drivetrain(hardwareMap);
         intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
-        trigger = new Trigger(robot);
+        trigger = new Trigger(robot.triggerMotor, robot.transferMotor);
         gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
         gate.close();
         launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor, robot.hoodAngleServo);
         turret = new Turret(robot);
         shooterConfig = new ShooterConfig();
         drivetrain.follower.setPose(
-                poseStorage.hasPose() ? poseStorage.getPoseStoragePose() : startPose);
+                dataStorage.hasPose() ? dataStorage.getPoseStoragePose() : startPose);
         drivetrain.follower.update();
 
         telemetry.addLine("Initialized");

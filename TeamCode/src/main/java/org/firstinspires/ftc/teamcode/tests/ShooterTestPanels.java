@@ -29,7 +29,7 @@ public class ShooterTestPanels extends OpMode {
     private RobotHardware robot = new RobotHardware();
     private Intake intake;
     private Gate gate;
-    private Trigger trigger =  new Trigger(robot);
+    private Trigger trigger;
     private TelemetryManager panelsTelemetry;
     private Turret turret;
     private Drivetrain drivetrain;
@@ -48,6 +48,7 @@ public class ShooterTestPanels extends OpMode {
         robot.initLaunchMotor(hardwareMap);
         robot.initHood(hardwareMap);
         intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
+        trigger = new Trigger(robot.triggerMotor, robot.transferMotor);
         gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
         robot.initTurret(hardwareMap);
         turret = new Turret(robot);

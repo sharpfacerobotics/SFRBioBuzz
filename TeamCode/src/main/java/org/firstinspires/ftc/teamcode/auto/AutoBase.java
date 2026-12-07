@@ -1,0 +1,336 @@
+package org.firstinspires.ftc.teamcode.auto;
+
+import static com.pedropathing.ivy.Scheduler.schedule;
+import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.lazy;
+import static com.pedropathing.ivy.commands.Commands.waitMs;
+
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.Scheduler;
+import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.teamcode.robot.HiveVision;
+import org.firstinspires.ftc.teamcode.robot.Gate;
+import org.firstinspires.ftc.teamcode.robot.Drivetrain;
+import org.firstinspires.ftc.teamcode.robot.Intake;
+import org.firstinspires.ftc.teamcode.robot.Lights;
+import org.firstinspires.ftc.teamcode.robot.PollenLauncher;
+import org.firstinspires.ftc.teamcode.robot.DataStorage;
+import org.firstinspires.ftc.teamcode.robot.RobotConfig;
+import org.firstinspires.ftc.teamcode.robot.RobotHardware;
+import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
+import org.firstinspires.ftc.teamcode.robot.Storage;
+import org.firstinspires.ftc.teamcode.robot.Trigger;
+import org.firstinspires.ftc.teamcode.robot.Turret;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
+
+import bass.BassPlanner;
+import bass.config.Configuration;
+import bass.geometry.Node2D;
+import bass.mapping.Bounds;
+import bass.mapping.Obstacle;
+
+public abstract class AutoBase extends OpMode {
+
+    protected RobotConfig.AllianceColor ALLIANCE = RobotConfig.AllianceColor.RED;
+    protected RobotConfig.AutoSide AUTO_SIDE = RobotConfig.AutoSide.INSIDE;
+    private static final long SHOOT_CYCLE_MS = 4000;
+
+    private final PoseFactory redFactory  = PoseFactory.degrees();
+    private Configuration configuration = new Configuration(12, new Bounds(new Node2D(0,0), 141.5, 141.5));
+    private List<Obstacle> obstacles = new ArrayList<>();
+    private BassPlanner bassPlanner;
+
+    private final PoseFactory blueFactory = redFactory.mirrorX(70.75).mirrorY(70.75);
+    protected PoseFactory p;
+
+    protected Pose start;
+    private Pose preParkFlowerPt;
+    private Pose getParkFlowerPt;
+    private Pose preGardenFlowerPt;
+    private Pose getGardenFlowerPt;
+    private Pose preGetGarden;
+    private Pose getGarden;
+    private Pose shootGardenSideInside;
+    private Pose shootGardenSideOutside;
+    private Pose shootNotGardenSideInside;
+    private Pose shootNotGardenSideOutside;
+    private Pose parkTop;
+    private Pose parkBottom;
+
+    private void initPoses(PoseFactory factory) {
+        preParkFlowerPt           = factory.of(50.0192, 119.1816, 90);
+        getParkFlowerPt           = factory.of(50.0192, 125.8649, 90);
+        preGardenFlowerPt         = factory.of(24.8236, 50.8605, 180);
+        getGardenFlowerPt         = factory.of(17.6339, 50.6516, 180);
+        preGetGarden              = factory.of(8, 24, 265);
+        getGarden                 = factory.of(6, 15, 265);
+        shootGardenSideInside     = factory.of(56.8354, 28.2155, 90);
+        shootGardenSideOutside    = factory.of(40.08, 27.28, 60);
+        shootNotGardenSideInside  = factory.mirrorY(70.75).of(56.8354, 28.2155, 90);
+        shootNotGardenSideOutside = factory.mirrorY(70.75).of(40.08, 27.28, 60);
+        parkTop                   = factory.of(11.64, 119.98, 321.35);
+        parkBottom                = factory.of(11.116, 94.5488, 352.95);
+    }
+
+    private void initBass(RobotConfig.AllianceColor color, RobotConfig.AutoSide side) {
+        obstacles.add(new Obstacle(new Node2D(46, 50), 2.6000000000000014, 41.400000000000006, 12));
+        obstacles.add(new Obstacle(new Node2D(93.9, 50), 2.5999999999999943, 41.400000000000006, 12));
+        obstacles.add(new Obstacle(new Node2D(43.4, 137.7), 6.700000000000003, 3.8000000000000114, 12));
+        obstacles.add(new Obstacle(new Node2D(137.7, 91.4), 3.8000000000000114, 6.699999999999989, 12));
+        obstacles.add(new Obstacle(new Node2D(91.15, 0), 6.6499999999999915, 3.8, 12));
+        obstacles.add(new Obstacle(new Node2D(0, 43.65), 3.8, 6.700000000000003, 12));
+        obstacles.add(new Obstacle(new Node2D(0, 0), 0, 141.5, 6));
+        obstacles.add(new Obstacle(new Node2D(0, 141.5), 141.5, 0.0, 6));
+        obstacles.add(new Obstacle(new Node2D(0, 0), 141.5, 0.0, 6));
+        obstacles.add(new Obstacle(new Node2D(141.5, 0.0), 0.0, 141.5, 6));
+        if (color == RobotConfig.AllianceColor.BLUE) {
+            obstacles.add(new Obstacle(new Node2D(0, 0), 60, 144, 12));
+        } else if (color == RobotConfig.AllianceColor.RED) {
+            obstacles.add(new Obstacle(new Node2D(80, 0), 60, 144, 12));
+        }
+        if (side == RobotConfig.AutoSide.INSIDE) {
+            obstacles.add(new Obstacle(new Node2D(0, 0), 35, 90, 12));
+            obstacles.add(new Obstacle(new Node2D(105.0003, 67.1217), 35, 90, 12));
+        } else if (side == RobotConfig.AutoSide.OUTSIDE) {
+            obstacles.add(new Obstacle(new Node2D(51.5115, 0), 15, 90, 12));
+            obstacles.add(new Obstacle(new Node2D(87.8157, 46.4778), 15, 90, 12));
+        }
+        configuration.updateObstacles(obstacles);
+        bassPlanner = new BassPlanner(configuration);
+    }
+
+    protected RobotHardware robot;
+    protected Drivetrain drivetrain;
+    protected Intake intake;
+    protected Trigger trigger;
+    protected PollenLauncher launcher;
+    protected Turret turret;
+    protected ShooterConfig shooterConfig;
+    protected Gate gate;
+    protected HiveVision hiveVision;
+    private Lights lights;
+    private Storage storage;
+
+    protected boolean intakeWanted = false;
+    protected boolean triggerWanted = false;
+    protected RobotConfig.TipState result;
+    private final DataStorage dataStorage = new DataStorage();
+
+    protected Command toGardenSideShootInside() { return driveTo(shootGardenSideInside, 6.5); }
+    protected Command toGardenSideShootOutside() { return driveTo(shootGardenSideOutside, 7); }
+    protected Command toParkSideShootInside() { return driveTo(shootNotGardenSideInside, 6.5); }
+    protected Command toParkSideShootOutside() { return driveTo(shootNotGardenSideOutside, 7); }
+    protected Command toParkFlower() { return driveTo(getParkFlowerPt, 1.5); }
+    protected Command toGardenFlower() { return driveTo(getGardenFlowerPt, 1.5); }
+    protected Command toPreParkFlower() { return driveTo(preParkFlowerPt, 4); }
+    protected Command toPreGardenFlower() { return driveTo(preGardenFlowerPt, 5); }
+    protected Command toPreGarden() {return driveTo(preGetGarden, 4); }
+    protected Command toGarden() { return driveTo(getGarden, 2.5); }
+    protected Command toParkBottom() { return driveTo(parkBottom, 7); }
+    protected Command toParkTop() { return driveTo(parkTop, 7); }
+
+    protected Command driveTo(Pose target, double timeLimit) {
+        return lazy(() -> {
+            Pose pose = drivetrain.follower.pose();
+            Path maybePath = drivetrain.bassToPath(pose, target, bassPlanner);
+            if (maybePath == null) {
+                return instant(() -> drivetrain.follower.hold(pose));
+            }
+            return drivetrain.followPath(drivetrain.bassToPath(pose, target, bassPlanner).linear(pose, target), timeLimit);
+        });
+    }
+
+    protected Command run(Runnable action) {
+        return Command.build()
+                .setStart(action)
+                .setDone(() -> true);
+    }
+
+    protected Command shootCycle() {
+        final ElapsedTime shootTimer = new ElapsedTime();
+        return Command.build()
+                .setStart(() -> {
+                    shootTimer.reset();
+                    intakeWanted = false;
+                    triggerWanted = false;
+                })
+                .setExecute(() -> {
+                    boolean goodConfig = turret.goodTurretConfig() && launcher.goodShooterConfig();
+                    intakeWanted = goodConfig;
+                    triggerWanted = goodConfig;
+                })
+                .setDone(() -> shootTimer.milliseconds() >= SHOOT_CYCLE_MS)
+                .setEnd(endCondition -> {
+                    intakeWanted = false;
+                    triggerWanted = false;
+                });
+    }
+
+    protected Command hiveVisionCheckX3() {
+        final ElapsedTime visionTimer = new ElapsedTime();
+        final ElapsedTime waitingTimer = new ElapsedTime();
+        AtomicReference<Integer> checkTimes = new AtomicReference<>((int) 0);
+
+        return Command.build()
+                .setStart(() -> {
+                    visionTimer.reset();
+                    waitingTimer.reset();
+                    result = hiveVision.getHiveTipState(ALLIANCE);
+                })
+                .setExecute(() -> {
+                    if (visionTimer.seconds() > 0.3) {
+                        RobotConfig.TipState newSample = hiveVision.getHiveTipState(ALLIANCE);
+                        if (!Objects.equals(result, newSample)) {
+                            checkTimes.set(0);
+                        } else {
+                            checkTimes.set(checkTimes.get() + 1);
+                        }
+                        visionTimer.reset();
+                        result = newSample;
+                    }
+                })
+                .setDone(() -> checkTimes.get().equals(Integer.valueOf(3)) || waitingTimer.seconds() > RobotConfig.VISION_CHECK_TIMEOUT);
+    }
+
+    protected Command toShootInsideOrWait() {
+        if (result != null) {
+            if (result == RobotConfig.TipState.PARK) {
+                return toParkSideShootInside();
+            } else if (result == RobotConfig.TipState.GARDEN) {
+                return toGardenSideShootInside();
+            }
+        }
+        return waitMs(500);
+    }
+
+    protected Command toShootOutsideOrWait() {
+        if (result != null) {
+            if (result == RobotConfig.TipState.PARK) {
+                return toParkSideShootOutside();
+            } else if (result == RobotConfig.TipState.GARDEN) {
+                return toGardenSideShootOutside();
+            }
+        }
+        return waitMs(500);
+    }
+
+    protected Command shootCycleForce() {
+        final ElapsedTime shootTimer = new ElapsedTime();
+        return Command.build()
+                .setStart(() -> {
+                    shootTimer.reset();
+                    intakeWanted = false;
+                    triggerWanted = false;
+                })
+                .setExecute(() -> {
+                    intakeWanted = true;
+                    triggerWanted = true;
+                })
+                .setDone(() -> shootTimer.milliseconds() >= SHOOT_CYCLE_MS)
+                .setEnd(endCondition -> {
+                    intakeWanted = false;
+                    triggerWanted = false;
+                });
+    }
+
+    protected abstract Command autoRoutine();
+
+    @Override
+    public void init() {
+        if (ALLIANCE == RobotConfig.AllianceColor.BLUE) {
+            p = blueFactory;
+        } else if (ALLIANCE == RobotConfig.AllianceColor.RED) {
+            p = redFactory;
+        }
+        initPoses(p);
+        initBass(ALLIANCE, AUTO_SIDE);
+
+        Scheduler.reset();
+
+        robot = new RobotHardware();
+        robot.init(hardwareMap);
+
+        drivetrain = new Drivetrain(hardwareMap);
+        drivetrain.follower.setPose(start);
+        drivetrain.follower.update();
+
+        intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
+        trigger = new Trigger(robot.triggerMotor, robot.transferMotor);
+        launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor, robot.hoodAngleServo);
+        turret = new Turret(robot);
+        gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
+        shooterConfig = new ShooterConfig();
+        intake.retractRamp();
+        lights = new Lights(robot.light);
+        storage = new Storage(robot, lights);
+        storage.setAmt(4);
+    }
+
+    @Override
+    public void start() {
+        schedule(autoRoutine());
+    }
+
+    @Override
+    public void loop() {
+        drivetrain.follower.update();
+
+        Pose pose = drivetrain.follower.pose();
+        shooterConfig.calculateShootingConfig(pose, drivetrain.getRobotTranslationalVelocity(), drivetrain.getRobotHeading(),
+                drivetrain.getRobotAngularVelocity(), ALLIANCE);
+        turret.updateTurretWOffset();
+        storage.readBeamBreaks();
+        launcher.setLauncher();
+        intake.updateIntake(intakeWanted, false);
+        if (intakeWanted) {
+            trigger.runTransfer(0.5);
+        } else {
+            trigger.runTransfer(0.0);
+        }
+        if (triggerWanted) {
+            gate.open();
+            if (gate.gateActuallyOpen()) {
+                trigger.fire(launcher.goodShooterConfig(), turret.goodTurretConfig());
+            }
+        } else {
+            trigger.stopFiring();
+            gate.close();
+        }
+
+        dataStorage.updatePoseStoragePose(pose);
+        dataStorage.updateStorageCount(storage.getAmt());
+        Scheduler.execute();
+
+        telemetry.addData("x", pose.x());
+        telemetry.addData("y", pose.y());
+        telemetry.addData("heading", drivetrain.getRobotHeading());
+        telemetry.addData("follower busy", drivetrain.follower.isBusy());
+        telemetry.update();
+    }
+
+    @Override
+    public void stop() {
+        drivetrain.follower.stop();
+        dataStorage.updatePoseStoragePose(drivetrain.follower.pose());
+        dataStorage.updateStorageCount(storage.getAmt());
+        intake.updateIntake(false, false);
+        trigger.stopFiring();
+        trigger.runTransfer(0.0);
+        gate.close();
+        intake.retractRamp();
+        robot.launchMotorPollen.setPower(0);
+    }
+
+    public Command end() {
+        return instant(this::requestOpModeStop);
+    }
+}

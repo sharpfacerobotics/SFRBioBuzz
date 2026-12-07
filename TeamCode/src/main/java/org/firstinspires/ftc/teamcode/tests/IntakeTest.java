@@ -13,7 +13,7 @@ public class IntakeTest extends OpMode {
     private RobotHardware robot = new RobotHardware();
     private Intake intake;
     private Gate gate;
-    private Trigger trigger = new Trigger(robot);
+    private Trigger trigger;
 
     @Override
     public void init() {
@@ -21,6 +21,7 @@ public class IntakeTest extends OpMode {
         robot.initIntakeTransferTrigger(hardwareMap);
         robot.initFlowerRamp(hardwareMap);
         intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
+        trigger = new Trigger(robot.triggerMotor, robot.transferMotor);
         gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
         gate.close();
     }

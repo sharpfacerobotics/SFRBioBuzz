@@ -1,83 +1,179 @@
 package org.firstinspires.ftc.teamcode.robot;
 
-import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.telemetry;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
-import com.qualcomm.hardware.limelightvision.Limelight3A;
-import com.qualcomm.robotcore.hardware.HardwareMap;
-
-import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
-import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
-import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
-import org.firstinspires.ftc.vision.VisionPortal;
-import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
-
 import java.util.List;
 import java.util.ArrayList;
 
 public class HiveVision {
-    private final List<LLResultTypes.FiducialResult> gardenSideTags = new ArrayList<>();
-    private final List<LLResultTypes.FiducialResult> oppositeGardenTags = new ArrayList<>();
+    public int id;
+    public double tx;
+    public boolean isGardenSide = false;
+    public RobotConfig.TipState tipState = RobotConfig.TipState.IDK;
+    public double ty;
     public double distance;
-    private Limelight3A limelight;
-    public HiveVision(Limelight3A ll) {
-        limelight = ll;
+    private RobotHardware robot;
+
+    public HiveVision(RobotHardware robot) {
+        this.robot = robot;
 
     }
-    public void getAll(RobotConfig.AllianceColor color) {
-        gardenSideTags.clear();
-        oppositeGardenTags.clear();
-        LLResult result = limelight.getLatestResult();
-        if (result == null || !result.isValid()) {
-            return;
-        }
-        for (LLResultTypes.FiducialResult fiducial : result.getFiducialResults()) {
-            int tagId = fiducial.getFiducialId();
-            if (color == RobotConfig.AllianceColor.RED) {
-                if (tagId >= 34 && tagId <= 37) {
-                    gardenSideTags.add(fiducial);
-                } else if (tagId >= 30 && tagId <= 33) {
-                    oppositeGardenTags.add(fiducial);
-                }
-            } else if (color == RobotConfig.AllianceColor.BLUE) {
-                if (tagId >= 42 && tagId <= 45) {
-                    gardenSideTags.add(fiducial);
-                } else if (tagId >= 38 && tagId <= 41) {
-                    oppositeGardenTags.add(fiducial);
+
+    private void getAllResults() {
+        robot.limelight.pipelineSwitch(0);
+
+        LLResult result = robot.limelight.getLatestResult();
+
+        if (result != null && result.isValid()) {
+
+            List<LLResultTypes.FiducialResult> fiducials = result.getFiducialResults();
+
+            for (LLResultTypes.FiducialResult fiducial : fiducials) {
+                int tagId = fiducial.getFiducialId(); // Retrieve AprilTag ID
+                if (tagId == 34 || tagId == 35 || tagId == 36 || tagId == 37) {
+                    tx = fiducial.getTargetXDegrees();
+                    ty = fiducial.getTargetYDegrees();
+                } else if (tagId == 38 || tagId == 39 || tagId == 40 || tagId == 41) {
+                    tx = fiducial.getTargetXDegrees();
+                    ty = fiducial.getTargetYDegrees();
+                    distance = fiducial.getRobotPoseTargetSpace().getPosition().z;
+                } else if (tagId == 42 || tagId == 43 || tagId == 44 || tagId == 45) {
+                    tx = fiducial.getTargetXDegrees();
+                    ty = fiducial.getTargetYDegrees();
+                } else if (tagId == 30 || tagId == 31 || tagId == 32 || tagId == 33) {
+                    tx = fiducial.getTargetXDegrees();
+                    ty = fiducial.getTargetYDegrees();
                 }
             }
         }
     }
 
-    public String getHiveTipState() {
-        double gardenSideArea = 0.0;
-        double oppositeGardenArea = 0.0;
-        for (LLResultTypes.FiducialResult fiducial : gardenSideTags) {
-            gardenSideArea += fiducial.getTargetArea();
+    public double getAverageTa() {
+        LLResult result = robot.limelight.getLatestResult();
+
+        if (result == null || !result.isValid()) {
+            return 0;
         }
-        for (LLResultTypes.FiducialResult fiducial : oppositeGardenTags) {
-            oppositeGardenArea += fiducial.getTargetArea();
+
+        List<LLResultTypes.FiducialResult> fiducials =
+                result.getFiducialResults();
+
+        if (fiducials == null || fiducials.isEmpty()) {
+            return 0;
         }
-        if (gardenSideArea > oppositeGardenArea) {
-            return "GARDEN_SIDE";
+
+        double total = 0;
+
+        for (LLResultTypes.FiducialResult fiducial : fiducials) {
+            total += fiducial.getTargetArea();
         }
-        if (oppositeGardenArea > gardenSideArea) {
-            return "OPPOSITE_GARDEN";
-        }
-        return "UNKNOWN";
+
+        return total / fiducials.size();
     }
-    public double getGreaterSumPitch() {
-        double sumPitchGarden = 0;
-        double sumPitchOppo = 0;
-        for (LLResultTypes.FiducialResult fiducial : gardenSideTags) {
-            sumPitchGarden += fiducial.getCameraPoseTargetSpace().getOrientation().getPitch();
+
+    public double getTargetHeading() {
+        return (tx + ty) / 2.0;
+    }
+
+    public void updateRead (RobotConfig.AllianceColor allianceColor) {
+        //the input can either be "RED" or "BLUE"
+        //get latest results
+        getAllResults();
+        updateHiveTipState(allianceColor);
+    }
+
+
+    private void updateHiveTipState(RobotConfig.AllianceColor allianceColor) {
+        robot.limelight.pipelineSwitch(0);
+        LLResult result = robot.limelight.getLatestResult();
+        if (result == null || !result.isValid()) {
+            tipState = Drivetrain.getReversedPedroNaiveTipState(allianceColor);
+            return;
         }
-        for (LLResultTypes.FiducialResult fiducial : oppositeGardenTags) {
-            sumPitchOppo += fiducial.getCameraPoseTargetSpace().getOrientation().getPitch();
+
+        List<LLResultTypes.FiducialResult> fiducials = result.getFiducialResults();
+
+        for (LLResultTypes.FiducialResult fiducial : fiducials) {
+
+            int tagId = fiducial.getFiducialId();
+
+            if (allianceColor == RobotConfig.AllianceColor.RED) {
+                if (tagId == 30 || tagId == 31 || tagId == 32 || tagId == 33) {
+                    tipState = RobotConfig.TipState.PARK;
+                    return;
+                } else if (tagId == 34 || tagId == 35 || tagId == 36 || tagId == 37) {
+                    tipState = RobotConfig.TipState.GARDEN;
+                    return;
+                }
+            } else if (allianceColor == RobotConfig.AllianceColor.BLUE) {
+                if (tagId == 42 || tagId == 43 || tagId == 44 || tagId == 45) {
+                    tipState = RobotConfig.TipState.PARK;
+                    return;
+                } else if (tagId == 38 || tagId == 39 || tagId == 40 || tagId == 41) {
+                    tipState = RobotConfig.TipState.GARDEN;
+                    return;
+                }
+            }
         }
-        return Math.max(sumPitchGarden, sumPitchOppo);
+
+        tipState = Drivetrain.getReversedPedroNaiveTipState(allianceColor);
+    }
+
+    public RobotConfig.TipState getHiveTipState(RobotConfig.AllianceColor color) {
+        updateHiveTipState(color);
+        return tipState;
+    }
+
+    public Pose3D getAverageBotPose() {
+        final int samples = 10;
+
+        double totalX = 0;
+        double totalY = 0;
+        double totalZ = 0;
+
+        int validSamples = 0;
+        Pose3D latestPose = null;
+
+        for (int i = 0; i < samples; i++) {
+            LLResult result = robot.limelight.getLatestResult();
+
+            if (result == null || !result.isValid()) {
+                continue;
+            }
+
+            Pose3D pose = result.getBotpose();
+
+            if (pose == null || pose.getPosition() == null) {
+                continue;
+            }
+
+            totalX += pose.getPosition().x;
+            totalY += pose.getPosition().y;
+            totalZ += pose.getPosition().z;
+
+            latestPose = pose;
+            validSamples++;
+        }
+
+        if (validSamples == 0) {
+            return null;
+        }
+
+        double avgX = totalX / validSamples;
+        double avgY = totalY / validSamples;
+        double avgZ = totalZ / validSamples;
+
+        return new Pose3D(
+                new Position(
+                        latestPose.getPosition().unit,
+                        avgX,
+                        avgY,
+                        avgZ,
+                        latestPose.getPosition().acquisitionTime
+                ),
+                latestPose.getOrientation()
+        );
     }
 }

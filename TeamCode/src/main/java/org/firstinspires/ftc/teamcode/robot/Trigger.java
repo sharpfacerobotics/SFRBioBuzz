@@ -1,36 +1,41 @@
 package org.firstinspires.ftc.teamcode.robot;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 @Configurable
 public class Trigger {
-    private RobotHardware robot;
+    private DcMotorEx triggerMotor;
+    private DcMotor transferMotor;
 
-    public Trigger(RobotHardware robot) {
-        this.robot = robot;
+    public Trigger(DcMotorEx triggerMotor, DcMotor transferMotor) {
+        this.triggerMotor = triggerMotor;
+        this.transferMotor = transferMotor;
     }
 
     // call every loop while the driver is holding the fire button
     // goodShooterConfig -> launcher velocity (or voltage) is in range
     // goodTurretConfig  -> turret is aimed
     public void runTrigger(double power) {
-        robot.triggerMotor.setPower(power);
+        triggerMotor.setPower(power);
     }
+    public void runTransfer(double power) {transferMotor.setPower(power);}
     public void fire(boolean goodShooterConfig, boolean goodTurretConfig) {
         boolean inGoodRange = goodShooterConfig && goodTurretConfig;
 
         if (inGoodRange) {
             //robot.triggerMotor.setPower(RobotConfig.TRIGGER_FEED_POWER);
-
-            robot.triggerMotor.setVelocity(1500); //tune this
+            triggerMotor.setVelocity(2800); //tune this
+            transferMotor.setPower(1.0);
         } else {
-            robot.triggerMotor.setPower(0);
+            triggerMotor.setPower(0);
         }
     }
 
 
     public void stopFiring() {
-        robot.triggerMotor.setPower(0);
+        triggerMotor.setPower(0);
     }
 }

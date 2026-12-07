@@ -4,9 +4,22 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.DcMotor;
 @Configurable
 public class RobotConfig {
+
     public static enum AllianceColor {
         RED,
         BLUE
+    }
+
+    public static enum AutoSide {
+        INSIDE,
+        OUTSIDE,
+        TRANSVERSAL
+    }
+
+    public static enum TipState {
+        PARK,
+        GARDEN,
+        IDK
     }
 
     // Drivetrain hardware
@@ -28,6 +41,7 @@ public class RobotConfig {
     // Intake, trigger, and storage hardware
     public static final String INTAKE_MOTOR        = "intake_motor";
     public static final String TRIGGER_MOTOR = "trigger_motor";
+    public static final String TRANSFER_MOTOR = "transfer_motor";
     public static final String POLLEN_GATE_SERVO = "pollen_gate_servo";
     public static final String FLOWER_RAMP_SERVO_LEFT = "flower_intake_left";
     public static final String FLOWER_RAMP_SERVO_RIGHT = "flower_intake_right";
@@ -41,9 +55,11 @@ public class RobotConfig {
     // Lights
     public static final String LIGHT = "light";
 
-    // Vision hardware
+    // Vision
     public static final String LIMELIGHT = "limelight";
     public static final String LOGITECH = "logitech";
+    public static final double MIN_APRILTAG_AREA = 60.8; //IDK TUNE
+    public static final double VISION_CHECK_TIMEOUT = 2.5;
 
     // Controls
     public static final double STICK_DEADBAND = 0.05;

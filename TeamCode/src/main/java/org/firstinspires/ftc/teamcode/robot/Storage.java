@@ -40,7 +40,7 @@ public class Storage {
         wasBroken.put(robot.exitPollenBackBeam, false);
     }
 
-    public void readBeamBreaks(String allianceColor) {
+    public void readBeamBreaks() {
         updateReads();
         if (!bothConnected(robot.intakeHighBeam, robot.intakeLowBeam)) {
             intakeQueueLastUpdateBroken = true;
@@ -104,5 +104,12 @@ public class Storage {
     public void resetAmt() {
         amt = 0;
         lights.tempNewColor(Lights.LightColor.WHITE, 0.5);
+    }
+
+    public void setAmt(int amt) {
+        this.amt = amt;
+    }
+    public int getAmt() {
+        return amt;
     }
 }

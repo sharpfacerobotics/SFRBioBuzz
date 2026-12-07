@@ -65,7 +65,7 @@ public class VoltageCompensationTuner extends OpMode {
         intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
         gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
         gate.close();
-        trigger = new Trigger(robot);
+        trigger = new Trigger(robot.triggerMotor, robot.transferMotor);
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
 
         PanelsConfigurables.INSTANCE.refreshClass(

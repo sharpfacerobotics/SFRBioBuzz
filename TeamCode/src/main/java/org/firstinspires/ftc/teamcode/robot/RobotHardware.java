@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.robot;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -33,6 +34,7 @@ public class RobotHardware {
     public DcMotorEx turretEncoder;
     public TouchSensor turretHallEffect;
     public DcMotorEx triggerMotor;
+    public DcMotor transferMotor;
     public CRServo turretServo;
     public Servo pollenGateServo;
     public DcMotorEx intakeMotor;
@@ -88,8 +90,10 @@ public class RobotHardware {
     public void initIntakeTransferTrigger(HardwareMap hardwareMap) {
         intakeMotor = hardwareMap.get(DcMotorEx.class, RobotConfig.INTAKE_MOTOR);
         triggerMotor = hardwareMap.get(DcMotorEx.class, RobotConfig.TRIGGER_MOTOR);
+        transferMotor = hardwareMap.get(DcMotor.class, RobotConfig.TRANSFER_MOTOR);
         intakeMotor.setDirection(DcMotor.Direction.FORWARD);
         triggerMotor.setDirection(DcMotor.Direction.FORWARD);
+        transferMotor.setDirection(DcMotor.Direction.FORWARD);
         pollenGateServo = hardwareMap.get(Servo.class, RobotConfig.POLLEN_GATE_SERVO);
     }
 

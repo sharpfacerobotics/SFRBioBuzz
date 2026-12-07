@@ -3,19 +3,25 @@ package org.firstinspires.ftc.teamcode.teleop;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
-import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.robot.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.Gate;
 import org.firstinspires.ftc.teamcode.robot.Intake;
+import org.firstinspires.ftc.teamcode.robot.Lights;
 import org.firstinspires.ftc.teamcode.robot.PollenLauncher;
-import org.firstinspires.ftc.teamcode.robot.PoseStorage;
+import org.firstinspires.ftc.teamcode.robot.DataStorage;
 import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
+import org.firstinspires.ftc.teamcode.robot.Storage;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
 import org.firstinspires.ftc.teamcode.robot.Turret;
+
+import bass.BassPlanner;
+import bass.config.Configuration;
+import bass.geometry.Node2D;
+import bass.mapping.Bounds;
 
 public abstract class CompTeleOpBase extends OpMode {
     private static final String POLLEN = "POLLEN";
@@ -27,6 +33,11 @@ public abstract class CompTeleOpBase extends OpMode {
     private final PoseFactory poseFactory = PoseFactory.degrees();
     private final Pose redStart = poseFactory.of(41, 100, 270);
     private final Pose blueStart = poseFactory.of(82.4493, 136, 270);
+    private final Pose parkPtRed = poseFactory.of(10.3886, 97.2314, 0);
+    private final Pose parkPtBlue = poseFactory.of(129.4924, 48.4383, 0);
+    private Pose parkPt;
+    private Configuration configuration = new Configuration(12, new Bounds(new Node2D(0,0), 141.5, 141.5));
+    private BassPlanner planner;
 
     private Drivetrain drivetrain;
     private Intake intake;
@@ -35,7 +46,9 @@ public abstract class CompTeleOpBase extends OpMode {
     private PollenLauncher launcher;
     private Turret turret;
     private ShooterConfig shooterConfig;
-    private final PoseStorage poseStorage = new PoseStorage();
+    private Lights lights;
+    private Storage storage;
+    private final DataStorage dataStorage = new DataStorage();
     public static String selectedElement = POLLEN;
     private boolean lastTurretModeButton;
     private boolean triggerWasPressed = false;
@@ -52,16 +65,25 @@ public abstract class CompTeleOpBase extends OpMode {
         robot.init(hardwareMap);
         drivetrain = new Drivetrain(hardwareMap);
         intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
-        trigger = new Trigger(robot);
+        trigger = new Trigger(robot.triggerMotor, robot.transferMotor);
         gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
+        lights = new Lights(robot.light);
+        storage = new Storage(robot, lights);
         gate.close();
         launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor, robot.hoodAngleServo);
         turret = new Turret(robot);
         shooterConfig = new ShooterConfig();
         drivetrain.follower.setPose(
-                poseStorage.hasPose() ? poseStorage.getPoseStoragePose() : startPose);
+                dataStorage.hasPose() ? dataStorage.getPoseStoragePose() : startPose);
         drivetrain.follower.update();
 
+        if (allianceColor == RobotConfig.AllianceColor.RED) {
+            parkPt = parkPtRed;
+        } else if (allianceColor == RobotConfig.AllianceColor.BLUE) {
+            parkPt = parkPtBlue;
+        }
+        storage.setAmt(dataStorage.getStorageCount());
+        planner = new BassPlanner(configuration);
         telemetry.addLine("Initialized");
         telemetry.update();
     }
@@ -85,11 +107,12 @@ public abstract class CompTeleOpBase extends OpMode {
         }
         updateGamepadReads();
         drivetrain.follower.update();
+        storage.readBeamBreaks();
 
         double[] toHive = Drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), allianceColor);
         double dist = Math.hypot(toHive[0], toHive[1]);
         if (manualTurret) {
-            turret.manualSetPower(squareWithSign(gamepad2.left_stick_x));
+            turret.manualSetPowerSafe(squareWithSign(gamepad2.left_stick_x));
             turret.updateTurretVals();
         } else if (dist > TURRET_DEADZONE_IN) {
             turret.updateTurret();
@@ -113,7 +136,9 @@ public abstract class CompTeleOpBase extends OpMode {
         drivetrain.follower.update();
         intake.setIntakePower(0.0);
         trigger.stopFiring();
+        trigger.runTransfer(0.0);
         gate.close();
+        intake.retractRamp();
     }
 
     public static double applyDeadband(double value) {
@@ -131,12 +156,25 @@ public abstract class CompTeleOpBase extends OpMode {
         drivetrain.drive(axial, lateral, yaw);
 
         boolean fireRequested = gamepad2.right_trigger > 0.1;
-        if (gamepad1.a || fireRequested) {
+        if (gamepad1.left_trigger_pressed || fireRequested) {
             intake.setIntakePower(1.0);
+            trigger.runTransfer(0.5);
         } else if (gamepad1.x) {
             intake.setIntakePower(-1.0);
+            trigger.runTransfer(-0.7);
         } else {
+            trigger.runTransfer(0.0);
             intake.setIntakePower(0.0);
+        }
+        if (gamepad1.aWasPressed() && drivetrain.follower.pose() != parkPt) {
+            drivetrain.followPath(drivetrain.bassToPath(drivetrain.follower.pose(), parkPt, planner));
+
+        } else {
+            if (!drivetrain.follower.following() || axial != 0.0 || lateral != 0.0 || yaw != 0.0) {
+                drivetrain.drive(axial, lateral, yaw);
+            } else if (!drivetrain.follower.following()) {
+                drivetrain.drive(axial, lateral, yaw);
+            }
         }
         if (gamepad2.a || fireRequested || gamepad2.y) {
             gate.open();

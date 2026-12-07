@@ -22,7 +22,7 @@ public class FlywheelPFTuningPanels extends OpMode {
     private RobotHardware robot = new RobotHardware();
     private Intake intake;
     private Gate gate;
-    private Trigger trigger =  new Trigger(robot);
+    private Trigger trigger;
     private TelemetryManager panelsTelemetry;
 
     public static double velocity = 1390;
@@ -41,6 +41,7 @@ public class FlywheelPFTuningPanels extends OpMode {
         intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
         gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
         gate.close();
+        trigger =  new Trigger(robot.triggerMotor, robot.transferMotor);
         launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor, robot.hoodAngleServo);
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();

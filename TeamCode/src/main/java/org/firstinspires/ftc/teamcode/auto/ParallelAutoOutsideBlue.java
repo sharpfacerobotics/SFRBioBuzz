@@ -1,17 +1,35 @@
 package org.firstinspires.ftc.teamcode.auto;
 
+import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.groups.Groups.sequential;
+
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.ivy.Command;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
-/** Red outside route mirrored in the Pedro Visualizer across the 141.5-inch field. */
+import org.firstinspires.ftc.teamcode.robot.RobotConfig;
+
 @Autonomous(name = "Parallel Auto Outside Blue", group = "Auto")
-public class ParallelAutoOutsideBlue extends ParallelAutoOutsideBase {
+public class ParallelAutoOutsideBlue extends AutoBase {
     public ParallelAutoOutsideBlue() {
-        alliance = "blue";
-        start = p.of(105.8883, 132.8487, 270);
-        garden = p.of(130.0101, 133.509, 360);
-        shootGarden = p.of(105.0954, 12.8916, 130);
-        park = p.of(132.8781, 44.5143, 170);
-        firstShoot = p.of(105.648, 125.7591, 270);
-        parkControl = p.of(107.5149, 51.8338, 0);
+        ALLIANCE = RobotConfig.AllianceColor.BLUE;
+        AUTO_SIDE = RobotConfig.AutoSide.OUTSIDE;
+        start = PoseFactory.degrees().of(105.8883, 132.8487, 270);
+    }
+
+    @Override
+    protected Command autoRoutine() {
+        return sequential(
+                toGardenSideShootOutside(),
+                shootCycle(),
+                run(() -> intakeWanted = true),
+                toGarden(),
+                waitMs(500),
+                toParkSideShootOutside(),
+                shootCycleForce(),
+                run(() -> intakeWanted = true),
+                toParkBottom(),
+                shootCycleForce()
+        );
     }
 }
