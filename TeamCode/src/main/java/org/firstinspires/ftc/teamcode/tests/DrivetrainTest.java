@@ -77,8 +77,10 @@ public class DrivetrainTest extends OpMode {
         double yaw = Math.signum(gamepad1.right_stick_x) * applyDeadband(gamepad1.right_stick_x) * applyDeadband(gamepad1.right_stick_x);
         if (gamepad1.x) {
             lateral = -1.0;
+            drivetrain.drive(axial, lateral, yaw);
         } else if (gamepad1.b) {
             lateral = 1.0;
+            drivetrain.drive(axial, lateral, yaw);
         } else if (gamepad1.aWasPressed()) {
             planner.findPath(new Node2D(drivetrain.follower.pose().x(), drivetrain.follower.pose().y()), new Node2D(parkPt.x(), parkPt.y()), drivetrain.follower.pose().heading());
             List<Path> paths = new ArrayList<>();

@@ -44,6 +44,7 @@ public class IntakeTest extends OpMode {
         }
         if (feedRequested && gate.gateActuallyOpen()) {
             trigger.runTrigger(applyDeadband(gamepad2.right_trigger));
+            trigger.runTransfer(1.0);
         } else {
             trigger.stopFiring();
         }

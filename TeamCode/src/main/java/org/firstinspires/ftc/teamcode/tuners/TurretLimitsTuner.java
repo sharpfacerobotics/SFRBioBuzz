@@ -1,0 +1,52 @@
+
+package org.firstinspires.ftc.teamcode.tuners;
+
+import com.bylazar.configurables.PanelsConfigurables;
+import com.bylazar.telemetry.PanelsTelemetry;
+import com.bylazar.telemetry.TelemetryManager;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+
+import org.firstinspires.ftc.teamcode.robot.RobotHardware;
+import org.firstinspires.ftc.teamcode.robot.Turret;
+
+@TeleOp(name = "TurretLimitsTuning", group = "Tuners")
+public class TurretLimitsTuner extends OpMode {
+    private final RobotHardware robot = new RobotHardware();
+    private Turret turret;
+    private TelemetryManager panelsTelemetry;
+    private double zeroOffset;
+
+
+    @Override
+    public void init() {
+        robot.initTurret(hardwareMap);
+        turret = new Turret(robot);
+
+        panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
+        PanelsConfigurables.INSTANCE.refreshClass(TurretPDFTuning.class);
+        PanelsConfigurables.INSTANCE.refreshClass(Turret.class);
+    }
+
+    @Override
+    public void start() {
+        turret.restartTimer();
+    }
+
+    @Override
+    public void loop() {
+        turret.updateTurretVals();
+        if (robot.turretHallEffect.isPressed()) {
+            zeroOffset = turret.getCurrPos();
+        }
+        double currentTicks = turret.getCurrPos() - zeroOffset;
+
+        panelsTelemetry.addData("Current Position (ticks)", currentTicks);
+        panelsTelemetry.update(telemetry);
+    }
+
+    @Override
+    public void stop() {
+        turret.stopTurret();
+    }
+}

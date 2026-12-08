@@ -28,9 +28,9 @@ public class LightsTest extends OpMode {
         if (gamepad1.b) {
             light.setColor(LightColor.RED);
         } else if (gamepad1.x) {
-            light.setColor(LightColor.BLUE);
-        } else if (gamepad1.a) {
             light.setColor(LightColor.GREEN);
+        } else if (gamepad1.a) {
+            light.setColor(LightColor.BLUE);
         } else if (gamepad1.y) {
             light.shutDownLight();
         }

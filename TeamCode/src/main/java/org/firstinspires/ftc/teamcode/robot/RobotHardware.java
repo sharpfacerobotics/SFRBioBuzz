@@ -41,6 +41,7 @@ public class RobotHardware {
     public Servo flowerRampServoLeft;
     public Servo flowerRampServoRight;
 
+
     public ServoImplEx light;
 
     public GoBildaPinpointDriver pinpoint;
@@ -92,9 +93,16 @@ public class RobotHardware {
         triggerMotor = hardwareMap.get(DcMotorEx.class, RobotConfig.TRIGGER_MOTOR);
         transferMotor = hardwareMap.get(DcMotor.class, RobotConfig.TRANSFER_MOTOR);
         intakeMotor.setDirection(DcMotor.Direction.FORWARD);
-        triggerMotor.setDirection(DcMotor.Direction.FORWARD);
+        triggerMotor.setDirection(DcMotor.Direction.REVERSE);
         transferMotor.setDirection(DcMotor.Direction.FORWARD);
         pollenGateServo = hardwareMap.get(Servo.class, RobotConfig.POLLEN_GATE_SERVO);
+    }
+
+    public void initTransfer(HardwareMap hardwareMap) {
+        triggerMotor = hardwareMap.get(DcMotorEx.class, RobotConfig.TRIGGER_MOTOR);
+        transferMotor = hardwareMap.get(DcMotor.class, RobotConfig.TRANSFER_MOTOR);
+        triggerMotor.setDirection(DcMotor.Direction.REVERSE);
+        transferMotor.setDirection(DcMotor.Direction.FORWARD);
     }
 
     public void initHood(HardwareMap hardwareMap) {

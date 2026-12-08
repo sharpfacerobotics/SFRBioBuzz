@@ -38,17 +38,14 @@ import org.firstinspires.ftc.teamcode.robot.Trigger;
 
 @TeleOp(name="SIMPLETEST", group="Tests")
 public class SIMPLETEST extends OpMode {
-    public static double intakePower = 0.0;
-    public static double currVoltage = 0.0;
     private RobotHardware robot = new RobotHardware();
-    private Trigger trigger;
     @Override
     public void init() {
-        robot.init(hardwareMap);
-        trigger = new Trigger(robot.triggerMotor, robot.transferMotor);
+        //robot.init(hardwareMap);
+        telemetry.addLine("actually no since this is just aa sanity check");
     }
     @Override
     public void loop() {
-        currVoltage = robot.voltageSensor.getVoltage();
+        telemetry.addLine("woah this is blank!");
     }
 }

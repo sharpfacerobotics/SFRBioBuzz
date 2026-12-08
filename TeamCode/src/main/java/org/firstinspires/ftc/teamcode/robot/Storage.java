@@ -30,6 +30,9 @@ public class Storage {
     private boolean pollenExitLastUpdateBroken = false;
     private double powerAtBreaking = 0.0;
 
+    public static double INTAKE_PAIR_TIME_BETWEEN_PASSTHROUGHS = 0.05; //TUNE THIS
+    public static double EXIT_PAIR_TIME_BETWEEN_PASSTHROUGHS = 0.002; //AND THIS
+
     public Storage(RobotHardware robot, Lights lights) {
         this.robot = robot;
         this.lights = lights;
@@ -46,7 +49,7 @@ public class Storage {
             intakeQueueLastUpdateBroken = true;
             powerAtBreaking = Intake.power;
             intakeTimer.reset();
-        } else if (intakeQueueLastUpdateBroken && intakeTimer.seconds() > RobotConfig.INTAKE_PAIR_TIME_BETWEEN_PASSTHROUGHS) {
+        } else if (intakeQueueLastUpdateBroken && intakeTimer.seconds() > INTAKE_PAIR_TIME_BETWEEN_PASSTHROUGHS) {
             if (powerAtBreaking > 0) {
                 ++amt;
             } else if (powerAtBreaking < 0) {
@@ -59,7 +62,7 @@ public class Storage {
         if (!bothConnected(robot.exitPollenBackBeam, robot.exitPollenFrontBeam)) {
             pollenExitLastUpdateBroken = true;
             pollenExitTimer.reset();
-        } else if (pollenExitLastUpdateBroken && pollenExitTimer.seconds() > RobotConfig.EXIT_PAIR_TIME_BETWEEN_PASSTHROUGHS) {
+        } else if (pollenExitLastUpdateBroken && pollenExitTimer.seconds() > EXIT_PAIR_TIME_BETWEEN_PASSTHROUGHS) {
             --amt;
             pollenExitTimer.reset();
             pollenExitLastUpdateBroken = false;
@@ -111,5 +114,13 @@ public class Storage {
     }
     public int getAmt() {
         return amt;
+    }
+
+    public void setIntakePassthroughTime(double time) {
+        INTAKE_PAIR_TIME_BETWEEN_PASSTHROUGHS = time;
+    }
+
+    public void setExitPassthroughTime(double time) {
+        EXIT_PAIR_TIME_BETWEEN_PASSTHROUGHS = time;
     }
 }

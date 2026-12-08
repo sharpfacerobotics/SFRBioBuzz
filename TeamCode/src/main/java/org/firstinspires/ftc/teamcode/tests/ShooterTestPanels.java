@@ -31,7 +31,6 @@ public class ShooterTestPanels extends OpMode {
     private Gate gate;
     private Trigger trigger;
     private TelemetryManager panelsTelemetry;
-    private Turret turret;
     private Drivetrain drivetrain;
     private ShooterConfig shooterConfig = new ShooterConfig();
     private PoseFactory p = PoseFactory.degrees();
@@ -51,7 +50,6 @@ public class ShooterTestPanels extends OpMode {
         trigger = new Trigger(robot.triggerMotor, robot.transferMotor);
         gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
         robot.initTurret(hardwareMap);
-        turret = new Turret(robot);
         drivetrain = new Drivetrain(hardwareMap);
 
 
@@ -65,12 +63,10 @@ public class ShooterTestPanels extends OpMode {
         PanelsConfigurables.INSTANCE.refreshClass(
                 ShooterTestPanels.class
         );
-        PanelsConfigurables.INSTANCE.refreshClass(Turret.class);
     }
 
     @Override
     public void start() {
-        turret.restartTimer();
         drivetrain.follower.setPose(startPose);
     }
 
@@ -87,12 +83,6 @@ public class ShooterTestPanels extends OpMode {
         shooterConfig.calculateShootingConfig(drivetrain.follower.pose(), drivetrain.getRobotTranslationalVelocity(),
                 drivetrain.getRobotHeading(), drivetrain.getRobotAngularVelocity(), RobotConfig.AllianceColor.RED);
         double[] toHive = Drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), RobotConfig.AllianceColor.RED);
-        boolean canAim = Math.hypot(toHive[0], toHive[1]) > 10;
-        if (canAim) {
-            turret.updateTurret();
-        } else {
-            turret.stopTurret();
-        }
         launcher.setLauncher();
 
         if (!gamepad1.a && (gamepad1.b || gamepad1.y)) {
@@ -105,7 +95,7 @@ public class ShooterTestPanels extends OpMode {
             trigger.stopFiring();
         } else if (gamepad1.b) {
             intakePower = 1;
-            trigger.fire(launcher.goodShooterConfig() && gate.gateActuallyOpen(), canAim && turret.goodTurretConfig());
+            trigger.fire(launcher.goodShooterConfig() && gate.gateActuallyOpen(), true);
         } else if (gamepad1.y) {
             intakePower = 1;
             trigger.runTrigger(gate.gateActuallyOpen() ? 1.00 : 0.0);
@@ -122,17 +112,7 @@ public class ShooterTestPanels extends OpMode {
         double targetVelocity = Math.hypot(ShooterConfig.pollenElementVelocity[0], ShooterConfig.pollenElementVelocity[1]);
         double currentVelocity = launcher.getCurrVelocity();
 
-        double targetTicks = turret.getActiveTargetTicks();
-        double currentTicks = turret.getCurrPos();
-
-        telemetry.addData("Target Heading (deg)", turret.targetTurretHeading);
-        telemetry.addData("Target Position (ticks)", targetTicks);
-        telemetry.addData("Current Position (ticks)", currentTicks);
-        panelsTelemetry.addData("Error (ticks)", targetTicks - currentTicks);
         panelsTelemetry.addData("Servo Power", robot.turretServo.getPower());
-        panelsTelemetry.addData("TURRET STATE", turret.getTurretState());
-        panelsTelemetry.addData("Active Target State", turret.getActiveTargetTicks());
-        panelsTelemetry.addData("At Target", turret.goodTurretConfig());
         panelsTelemetry.addData("kP", Turret.kP);
         panelsTelemetry.addData("kD", Turret.kD);
         panelsTelemetry.addData("kF", Turret.kF);
@@ -161,7 +141,6 @@ public class ShooterTestPanels extends OpMode {
     @Override
     public void stop() {
         trigger.stopFiring();
-        turret.stopTurret();
         gate.close();
     }
 }
