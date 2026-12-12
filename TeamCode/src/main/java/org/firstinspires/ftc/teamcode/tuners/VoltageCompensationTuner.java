@@ -60,12 +60,12 @@ public class VoltageCompensationTuner extends OpMode {
     @Override
     public void init() {
         robot.initLaunchMotor(hardwareMap);
-        robot.initIntakeTransferTrigger(hardwareMap);
+        robot.initIntakeTrigger(hardwareMap);
         robot.initFlowerRamp(hardwareMap);
         intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
         gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
         gate.close();
-        trigger = new Trigger(robot.triggerMotor, robot.transferMotor);
+        trigger = new Trigger(robot.triggerMotor);
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
 
         PanelsConfigurables.INSTANCE.refreshClass(
@@ -77,14 +77,15 @@ public class VoltageCompensationTuner extends OpMode {
         error = 1550 - robot.launchMotorPollen.getVelocity();
         currVoltage = robot.voltageSensor.getVoltage();
         robot.launchMotorPollen.setPower(compensateForVoltage(power));
+        gate.updateGate();
         if (gamepad1.y) {
             gate.open();
-            intake.updateIntake(true, false);
-            trigger.runTrigger(gate.gateActuallyOpen() ? 1.0 : 0.0);
+            intake.setIntakePower(RobotConfig.INTAKE_POWER);
+            trigger.fire(true, true);
         } else {
             trigger.stopFiring();
             gate.close();
-            intake.updateIntake(false, false);
+            intake.setIntakePower(0.0);
         }
         panelsTelemetry.addData("Target Velocity (totally)", 1550);
         panelsTelemetry.addData("Current Velocity1", robot.launchMotorPollen.getVelocity());
@@ -98,6 +99,7 @@ public class VoltageCompensationTuner extends OpMode {
     }
     @Override
     public void stop() {
+        intake.setIntakePower(0.0);
         trigger.stopFiring();
         gate.close();
     }

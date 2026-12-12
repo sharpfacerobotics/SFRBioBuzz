@@ -42,12 +42,11 @@ public class ShooterTestPanels extends OpMode {
     @Override
     public void init() {
         robot.initDrivetrain(hardwareMap);
-        robot.initIntakeTransferTrigger(hardwareMap);
+        robot.initIntakeTrigger(hardwareMap);
         robot.initFlowerRamp(hardwareMap);
         robot.initLaunchMotor(hardwareMap);
-        robot.initHood(hardwareMap);
         intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
-        trigger = new Trigger(robot.triggerMotor, robot.transferMotor);
+        trigger = new Trigger(robot.triggerMotor);
         gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
         robot.initTurret(hardwareMap);
         drivetrain = new Drivetrain(hardwareMap);
@@ -56,7 +55,7 @@ public class ShooterTestPanels extends OpMode {
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
 
         gate.close();
-        launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor, robot.hoodAngleServo);
+        launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor);
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
 
@@ -79,6 +78,7 @@ public class ShooterTestPanels extends OpMode {
         drivetrain.drive(axial, lateral, yaw);
 
         drivetrain.follower.update();
+        gate.updateGate();
 
         shooterConfig.calculateShootingConfig(drivetrain.follower.pose(), drivetrain.getRobotTranslationalVelocity(),
                 drivetrain.getRobotHeading(), drivetrain.getRobotAngularVelocity(), RobotConfig.AllianceColor.RED);
@@ -98,14 +98,14 @@ public class ShooterTestPanels extends OpMode {
             trigger.fire(launcher.goodShooterConfig() && gate.gateActuallyOpen(), true);
         } else if (gamepad1.y) {
             intakePower = 1;
-            trigger.runTrigger(gate.gateActuallyOpen() ? 1.00 : 0.0);
+            trigger.fire(true, true);
         } else if (gamepad1.x) {
-            trigger.runTrigger(-1.0);
+            trigger.reverse();
             intakePower = -1.0;
         }
         else {
             intakePower = 0.0;
-            trigger.runTrigger(0); // try this
+            trigger.stopFiring(); // try this
         }
         intake.setIntakePower(intakePower);
 
@@ -140,6 +140,7 @@ public class ShooterTestPanels extends OpMode {
 
     @Override
     public void stop() {
+        intake.setIntakePower(0.0);
         trigger.stopFiring();
         gate.close();
     }

@@ -21,12 +21,24 @@ public class OppositeShootBlue extends AutoBase {
     @Override
     protected Command autoRoutine() {
         return sequential(
+                //initial move
                 toParkSideShootInside(),
-                waitMs(13000),
+                waitMs(500),
+                //prepare to take flower, also wait to shoot
+                toPreParkFlower(),
+                waitMs(7000),
                 shootCycle(),
-                run(() -> intakeWanted = true),
+
+                //to park flower
+                getParkFlowerUntilFull(),
+
+                //shoot
+                toParkSideShootInside(),
+                shootCycle(),
+
+                //park
                 toParkTop(),
-                shootCycleForce()
+                end()
         );
     }
 }

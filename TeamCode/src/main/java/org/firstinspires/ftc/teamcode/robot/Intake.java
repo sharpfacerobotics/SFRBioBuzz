@@ -12,6 +12,10 @@ public class Intake {
     private ElapsedTime timer = new ElapsedTime();
     private boolean rampLowered = false;
 
+    public Intake(DcMotor intakeMotor) {
+        this(intakeMotor, null, null);
+    }
+
     public Intake(DcMotor intakeMotor, Servo flowerLeft, Servo flowerRight) {
         this.intakeMotor = intakeMotor;
         flowerRampServoLeft = flowerLeft;
@@ -27,19 +31,18 @@ public class Intake {
     public void setIntakePower(double power) {
         apply(power);
     }
-    public void updateIntake(boolean runFull, boolean runSlow) {
-        double power;
-        if (runFull) {
-            power = RobotConfig.INTAKE_POWER;
-        } else if (runSlow) {
-            power = RobotConfig.INTAKE_SLOW_POWER;
+    public void updateIntake(boolean feeding, boolean collecting, boolean reversing) {
+        if (feeding) {
+            apply(RobotConfig.INTAKE_POWER);
+        } else if (collecting) {
+            apply(RobotConfig.INTAKE_POWER);
+        } else if (reversing) {
+            emergencyOuttake();
         } else {
-            power = 0;
+            apply(0.0);
         }
-        apply(power);
     }
 
-    // SET. Put the flower ramp down.
     public void lowerRamp() {
         if (!commandedLower()) {
             timer.reset();
@@ -49,14 +52,12 @@ public class Intake {
         rampLowered = true;
     }
 
-    // SET. Bring the flower ramp back up
     public void retractRamp() {
         flowerRampServoRight.setPosition(RobotConfig.FLOWER_RAMP_RIGHT_RETRACTED_POS);
         flowerRampServoLeft.setPosition(RobotConfig.FLOWER_RAMP_LEFT_RETRACTED_POS);
         rampLowered = false;
     }
 
-    // STATUS. Last ramp command (the servo gives no feedback)
     public boolean commandedLower() {
         return rampLowered;
     }

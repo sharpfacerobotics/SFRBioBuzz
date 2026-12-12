@@ -26,7 +26,6 @@ public class RobotHardware {
     public DcMotorEx launchMotorPollen;
 
     public VoltageSensor voltageSensor;
-    public Servo hoodAngleServo;
     public Limelight3A limelight;
     public WebcamName logitech;
 
@@ -34,10 +33,10 @@ public class RobotHardware {
     public DcMotorEx turretEncoder;
     public TouchSensor turretHallEffect;
     public DcMotorEx triggerMotor;
-    public DcMotor transferMotor;
     public CRServo turretServo;
+    public CRServo turretServo2;
     public Servo pollenGateServo;
-    public DcMotorEx intakeMotor;
+    public DcMotor intakeMotor;
     public Servo flowerRampServoLeft;
     public Servo flowerRampServoRight;
 
@@ -56,9 +55,8 @@ public class RobotHardware {
         // --- Hardware Map ---
         initDrivetrain(hardwareMap);
         initLaunchMotor(hardwareMap);
-        initIntakeTransferTrigger(hardwareMap);
+        initIntakeTrigger(hardwareMap);
         initFlowerRamp(hardwareMap);
-        initHood(hardwareMap);
         initTurret(hardwareMap);
         initStorageBeams(hardwareMap);
         initLights(hardwareMap);
@@ -84,35 +82,29 @@ public class RobotHardware {
         voltageSensor = hardwareMap.voltageSensor.iterator().next();
         launchMotorPollen     = hardwareMap.get(DcMotorEx.class, RobotConfig.LAUNCH_MOTOR_POLLEN);
         launchMotorPollen.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        launchMotorPollen.setDirection(DcMotorEx.Direction.FORWARD);
+        launchMotorPollen.setDirection(DcMotorEx.Direction.REVERSE);
         launchMotorPollen.setZeroPowerBehavior(RobotConfig.LAUNCH_ZERO_POWER_BEHAVIOR);
     }
     //cont
-    public void initIntakeTransferTrigger(HardwareMap hardwareMap) {
-        intakeMotor = hardwareMap.get(DcMotorEx.class, RobotConfig.INTAKE_MOTOR);
+    public void initIntakeTrigger(HardwareMap hardwareMap) {
+        intakeMotor = hardwareMap.get(DcMotor.class, RobotConfig.INTAKE_MOTOR);
         triggerMotor = hardwareMap.get(DcMotorEx.class, RobotConfig.TRIGGER_MOTOR);
-        transferMotor = hardwareMap.get(DcMotor.class, RobotConfig.TRANSFER_MOTOR);
         intakeMotor.setDirection(DcMotor.Direction.FORWARD);
         triggerMotor.setDirection(DcMotor.Direction.REVERSE);
-        transferMotor.setDirection(DcMotor.Direction.FORWARD);
         pollenGateServo = hardwareMap.get(Servo.class, RobotConfig.POLLEN_GATE_SERVO);
     }
 
-    public void initTransfer(HardwareMap hardwareMap) {
+    public void initTrigger(HardwareMap hardwareMap) {
         triggerMotor = hardwareMap.get(DcMotorEx.class, RobotConfig.TRIGGER_MOTOR);
-        transferMotor = hardwareMap.get(DcMotor.class, RobotConfig.TRANSFER_MOTOR);
         triggerMotor.setDirection(DcMotor.Direction.REVERSE);
-        transferMotor.setDirection(DcMotor.Direction.FORWARD);
-    }
-
-    public void initHood(HardwareMap hardwareMap) {
-        hoodAngleServo = hardwareMap.get(Servo.class, RobotConfig.HOOD_ANGLE_SERVO);
     }
 
     public void initTurret(HardwareMap hardwareMap) {
-        turretServo = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO);
+        turretServo = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO_1);
         turretServo.setDirection(CRServo.Direction.FORWARD);
-        turretEncoder = hardwareMap.get(DcMotorEx.class, RobotConfig.INTAKE_MOTOR); // since its plugged into the intake motor's encoder slot
+        turretServo2 = hardwareMap.get(CRServo.class, RobotConfig.TURRET_SERVO_2);
+        turretServo2.setDirection(CRServo.Direction.FORWARD);
+        turretEncoder = hardwareMap.get(DcMotorEx.class, RobotConfig.INTAKE_MOTOR); // since its plugged into the intake motor's encoder slot;
         turretHallEffect = hardwareMap.get(TouchSensor.class, RobotConfig.TURRET_HALL);
     }
 

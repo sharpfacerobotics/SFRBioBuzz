@@ -1,12 +1,14 @@
 package org.firstinspires.ftc.teamcode.tuners;
 
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.robot.RobotConfig;
+@Configurable
 @TeleOp(name="ServoTest", group="Tuners")
 public class ServoTest extends OpMode {
     private Servo servo1;

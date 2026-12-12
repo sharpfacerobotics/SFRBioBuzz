@@ -93,9 +93,10 @@ public class SimTest {
 
         // FTCodeSim creates the voltage sensor, ordinary motors, and
         // positional servos used by RobotHardware automatically.
-        // RobotHardware also reads INTAKE_MOTOR as the turret encoder.
 
-        simHardwareMap.register(RobotConfig.TURRET_SERVO, mock(CRServo.class));
+        simHardwareMap.register(RobotConfig.TURRET_SERVO_1, mock(CRServo.class));
+        simHardwareMap.register(RobotConfig.TURRET_SERVO_2, mock(CRServo.class));
+
         simHardwareMap.register(RobotConfig.TURRET_HALL, new SimTouchSensor());
         simHardwareMap.register(RobotConfig.LIGHT, mock(ServoImplEx.class));
 

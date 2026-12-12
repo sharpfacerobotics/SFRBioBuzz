@@ -30,7 +30,9 @@ public class RobotConfig {
     public static final String BACK_RIGHT_MOTOR_NAME  = "back_right_motor";
 
     // Turret hardware
-    public static final String TURRET_SERVO = "turret_servo";
+    public static final String TURRET_SERVO_1 = "turret_servo_1";
+    public static final String TURRET_SERVO_2 = "turret_servo_2";
+
     public static final String TURRET_ENCODER = "turret_encoder";
     public static final String TURRET_HALL = "turret_hall";
 
@@ -41,7 +43,6 @@ public class RobotConfig {
     // Intake, trigger, and storage hardware
     public static final String INTAKE_MOTOR        = "intake_motor";
     public static final String TRIGGER_MOTOR = "trigger_motor";
-    public static final String TRANSFER_MOTOR = "transfer_motor";
     public static final String POLLEN_GATE_SERVO = "pollen_gate_servo";
     public static final String FLOWER_RAMP_SERVO_LEFT = "flower_intake_left";
     public static final String FLOWER_RAMP_SERVO_RIGHT = "flower_intake_right";
@@ -70,8 +71,8 @@ public class RobotConfig {
 
     // Intake
     public static final double INTAKE_POWER = 1.0;
-    public static final double OUTTAKE_POWER = -1.0;
-    public static double INTAKE_SLOW_POWER    = 0.4;
+    public static final double OUTTAKE_POWER = -0.7;
+    public static double INTAKE_SLOW_POWER    = 0.5;
 
     // Flower ramp
     public static final double FLOWER_RAMP_LEFT_LOWERED_POS = 0.34;
@@ -88,8 +89,8 @@ public class RobotConfig {
     public static final double GATE_OPEN_TIME = 0.2;
     public static final double TRIGGER_FEED_POWER = 1.0;
     public static final double TRIGGER_REVERSE_POWER = -1.0;
-    public static final double POLLEN_GATE_OPEN_POS = 0.6;
-    public static final double POLLEN_GATE_CLOSED_POS = 0.2;
+    public static final double POLLEN_GATE_OPEN_POS = 0.218;
+    public static final double POLLEN_GATE_CLOSED_POS = 0.235;
 
     // Turret
     public static final double TURRET_POWER = 0.5;
@@ -98,13 +99,14 @@ public class RobotConfig {
     public static final double TURRET_LIMIT_TICK_TOLERANCE = 30;
 
     public static final double MAX_TURRET_POWER = 0.99;
-    public static final double MAX_TURRET_TICKS = 8733;
-    public static final double MIN_TURRET_TICKS = -2160;
+    public static final double MAX_TURRET_TICKS = 8033;
+    public static final double MIN_TURRET_TICKS = -1560;
 
-    private static final double ENCODER_TICKS_PER_SERVO_REV = 3749.074;
-    public static final double TURRET_GEAR_TEETH = 108;
-    public static final double SERVO_GEAR_TEETH = 40; //40 ish
-    public static final double TURRET_TICKS_PER_REV = ENCODER_TICKS_PER_SERVO_REV * TURRET_GEAR_TEETH / SERVO_GEAR_TEETH; // 16384
+
+    public static final double TURRET_GEAR_TEETH = 145;
+    public static final double TURRET_GEAR_LINKAGE_TEETH = 57;
+    private static final double ENCODER_TICKS_PER_REV = 3749.074;
+    public static final double TURRET_TICKS_PER_REV = ENCODER_TICKS_PER_REV * TURRET_GEAR_TEETH / TURRET_GEAR_LINKAGE_TEETH; // 1.22 ratio nice
 
 
     // Launcher

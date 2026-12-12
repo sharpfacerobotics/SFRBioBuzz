@@ -66,13 +66,13 @@ public class RobotTestTeleOp extends OpMode {
         robot.init(hardwareMap);
         drivetrain = new Drivetrain(hardwareMap);
         intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
-        trigger = new Trigger(robot.triggerMotor, robot.transferMotor);
+        trigger = new Trigger(robot.triggerMotor);
         gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
         lights = new Lights(robot.light);
         storage = new Storage(robot, lights);
         gate.close();
-        launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor, robot.hoodAngleServo);
-        turret = new Turret(robot);
+        launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor);
+        turret = new Turret(robot.turretServo, robot.turretServo2, robot.turretEncoder, robot.turretHallEffect);
         shooterConfig = new ShooterConfig();
         drivetrain.follower.setPose(
                 dataStorage.hasPose() ? dataStorage.getPoseStoragePose() : startPose);
@@ -100,6 +100,7 @@ public class RobotTestTeleOp extends OpMode {
         shooterConfig.calculateShootingConfig(drivetrain.follower.pose(), drivetrain.getRobotTranslationalVelocity(),
                 drivetrain.getRobotHeading(), drivetrain.getRobotAngularVelocity(), allianceColor);
         double targetVelocity = Math.hypot(ShooterConfig.pollenElementVelocity[0], ShooterConfig.pollenElementVelocity[1]);
+        gate.updateGate();
         if (gamepad2.left_trigger > 0.1) {
             targetVelocity = 1390;
             launcher.setLauncher(targetVelocity, ShooterConfig.pollenElementVelocity[2]);
@@ -137,7 +138,6 @@ public class RobotTestTeleOp extends OpMode {
         drivetrain.follower.update();
         intake.setIntakePower(0.0);
         trigger.stopFiring();
-        trigger.runTransfer(0.0);
         gate.close();
         intake.retractRamp();
     }
@@ -157,16 +157,6 @@ public class RobotTestTeleOp extends OpMode {
         drivetrain.drive(axial, lateral, yaw);
 
         boolean fireRequested = gamepad2.right_trigger > 0.1;
-        if (gamepad1.left_trigger_pressed || fireRequested) {
-            intake.setIntakePower(1.0);
-            trigger.runTransfer(0.5);
-        } else if (gamepad1.x) {
-            intake.setIntakePower(-1.0);
-            trigger.runTransfer(-0.7);
-        } else {
-            trigger.runTransfer(0.0);
-            intake.setIntakePower(0.0);
-        }
         if (gamepad1.aWasPressed() && drivetrain.follower.pose() != parkPt) {
             drivetrain.followPath(drivetrain.bassToPath(drivetrain.follower.pose(), parkPt, planner));
 
@@ -183,14 +173,16 @@ public class RobotTestTeleOp extends OpMode {
             gate.close();
         }
 
+        boolean feeding = false;
         boolean gateOpen = gate.gateActuallyOpen();
         if (gateOpen && fireRequested) {
-            trigger.fire(launcher.goodShooterConfig(), turret.goodTurretConfig());
+            feeding = trigger.fire(launcher.goodShooterConfig(), turret.goodTurretConfig());
         } else if (gateOpen && gamepad2.y) {
-            trigger.fire(true, true);
+            feeding = trigger.fire(true, true);
         } else {
-            trigger.runTrigger(0.0);
+            trigger.stopFiring();
         }
+        intake.updateIntake(feeding, gamepad1.left_trigger_pressed || fireRequested, gamepad1.x);
 
         boolean turretModePressed = gamepad2.back && !lastTurretModeButton;
         if (turretModePressed) {

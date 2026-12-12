@@ -71,7 +71,7 @@ public class Storage {
         if (amt >= 4 || (amt == 3 && !robot.intakeMouthBeam.getState())) {
             lights.setColor(Lights.LightColor.RED);
         } else if (amt == 3) {
-            lights.setColor(Lights.LightColor.YELLOW);
+            lights.setColor(Lights.LightColor.BLUE);
         } else if (amt < 3) {
             lights.setColor(Lights.LightColor.GREEN);
         }

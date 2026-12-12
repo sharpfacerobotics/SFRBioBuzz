@@ -33,7 +33,7 @@ public class TurretTesting extends OpMode {
     @Override
     public void init() {
         robot.initTurret(hardwareMap);
-        turret = new Turret(robot);
+        turret = new Turret(robot.turretServo, robot.turretServo2, robot.turretEncoder, robot.turretHallEffect);
         drivetrain = new Drivetrain(hardwareMap);
 
 

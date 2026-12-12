@@ -21,15 +21,26 @@ public class ParallelAutoOutsideBlue extends AutoBase {
     protected Command autoRoutine() {
         return sequential(
                 toGardenSideShootOutside(),
-                shootCycle(),
-                run(() -> intakeWanted = true),
-                toGarden(),
                 waitMs(500),
+                shootCycle(),
+
+                //get garden
+                getGardenUntilFull(),
+
+                //shoot
                 toParkSideShootOutside(),
-                shootCycleForce(),
-                run(() -> intakeWanted = true),
+                shootCycle(),
+
+                //get Garden Flower
+                getGardenFlowerUntilFull(),
+
+                //shoot
+                toParkSideShootOutside(),
+                shootCycle(),
+
+                //park
                 toParkBottom(),
-                shootCycleForce()
+                end()
         );
     }
 }

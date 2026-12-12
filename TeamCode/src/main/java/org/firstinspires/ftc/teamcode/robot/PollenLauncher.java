@@ -11,16 +11,12 @@ import org.firstinspires.ftc.teamcode.robot.helperClasses.InterpLUT;
 @Configurable
 public class PollenLauncher {
     private double currVoltage;
-    private final ElapsedTime hoodMovementTimer = new ElapsedTime();
-    public double hoodAnglePos;
-
     private DcMotorEx launchMotor;
-    private Servo hoodAngleServo;
     private VoltageSensor voltageSensor;
     public static double OVERLOAD_ERROR = 40;
-    public static double kP = 0.0015;
-    public static double kF = 0.000392;
-    public static double kS = 0.08;
+    public static double kP = 0.000;
+    public static double kF = 0.00042;
+    public static double kS = 0.09;
     public static double[] rawVoltage = {
             8.49, 9.1, 10.21, 10.47, 11.10, 11.38, 11.76, 12.19, 12.71
     };
@@ -39,10 +35,9 @@ public class PollenLauncher {
         BANG_BANG
     }
     private FlywheelState flywheelState = FlywheelState.PF_CONTROLLED;
-    public PollenLauncher(DcMotorEx launchMotor, VoltageSensor voltageSensor, Servo hoodAngleServo) {
+    public PollenLauncher(DcMotorEx launchMotor, VoltageSensor voltageSensor) {
         this.launchMotor = launchMotor;
         this.voltageSensor = voltageSensor;
-        this.hoodAngleServo = hoodAngleServo;
     }
 
     //comp method
@@ -50,12 +45,10 @@ public class PollenLauncher {
         currVoltage = voltageSensor.getVoltage();
         double vx = ShooterConfig.pollenElementVelocity[0];
         double vy = ShooterConfig.pollenElementVelocity[1];
-        hoodAnglePos = ShooterConfig.pollenElementVelocity[2];
         targetVel = Math.hypot(vx, vy);
         currVel = launchMotor.getVelocity();
         double error = targetVel - currVel;
 
-        setHoodAngle();
         switch (flywheelState) {
             case IDLE:
                 targetVel = 0;
@@ -82,7 +75,33 @@ public class PollenLauncher {
     public void setLauncher(double targetVel, double hoodAnglePos) {
         currVoltage = voltageSensor.getVoltage();
         currVel = launchMotor.getVelocity();
-        setHoodAngle(hoodAnglePos);
+        this.targetVel = targetVel;
+        double error = targetVel - currVel;
+        switch (flywheelState) {
+            case IDLE:
+                targetVel = 0;
+                stopLaunchMotor();
+                break;
+            case PF_CONTROLLED:
+                if (error >= OVERLOAD_ERROR) {
+                    flywheelState = FlywheelState.BANG_BANG;
+                }
+                setVelocityPF(error);
+                break;
+            case BANG_BANG:
+                if (error < OVERLOAD_ERROR) {
+                    flywheelState = FlywheelState.PF_CONTROLLED;
+                }
+                setVelocityBang(error);
+                break;
+            default:
+                flywheelState = FlywheelState.PF_CONTROLLED;
+        }
+    }
+
+    public void setLauncher(double targetVel) {
+        currVoltage = voltageSensor.getVoltage();
+        currVel = launchMotor.getVelocity();
         this.targetVel = targetVel;
         double error = targetVel - currVel;
         switch (flywheelState) {
@@ -143,16 +162,7 @@ public class PollenLauncher {
     public double getCurrVelocity() {
         return currVel;
     }
-    public void setHoodAngle() {
-        hoodAngleServo.setPosition(hoodAnglePos);
-    }
-    public void setHoodAngle(double anglePos) {
-        hoodAngleServo.setPosition(anglePos);
-    }
 
-    public double getHoodAnglePos() {
-        return hoodAnglePos;
-    }
 
     public boolean goodShooterConfig() {
         return Math.abs(targetVel - currVel) < RobotConfig.FLYWHEEL_VELOCITY_TOLERANCE;

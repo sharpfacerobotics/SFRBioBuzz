@@ -25,7 +25,7 @@ public class FlywheelPFTuningPanels extends OpMode {
     private Trigger trigger;
     private TelemetryManager panelsTelemetry;
 
-    public static double velocity = 1390;
+    public static double velocity = 1500;
     public static boolean runTrigger = false;
 
     private PollenLauncher launcher;
@@ -33,16 +33,13 @@ public class FlywheelPFTuningPanels extends OpMode {
 
     @Override
     public void init() {
-        robot.initDrivetrain(hardwareMap);
-        robot.initIntakeTransferTrigger(hardwareMap);
-        robot.initFlowerRamp(hardwareMap);
+        robot.initIntakeTrigger(hardwareMap);
         robot.initLaunchMotor(hardwareMap);
-        robot.initHood(hardwareMap);
         intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
         gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
         gate.close();
-        trigger =  new Trigger(robot.triggerMotor, robot.transferMotor);
-        launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor, robot.hoodAngleServo);
+        trigger =  new Trigger(robot.triggerMotor);
+        launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor);
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
 
@@ -53,7 +50,8 @@ public class FlywheelPFTuningPanels extends OpMode {
 
     @Override
     public void loop() {
-        launcher.setLauncher(velocity, ShooterConfig.pollenHoodAngle[0]);
+        launcher.setLauncher(velocity);
+        gate.updateGate();
         if (gamepad1.a || runTrigger || gamepad1.y) {
             gate.open();
         } else {
@@ -64,14 +62,15 @@ public class FlywheelPFTuningPanels extends OpMode {
             trigger.fire(launcher.goodShooterConfig() && gate.gateActuallyOpen(), true);
         } else if (gamepad1.y) {
             intakePower = 1;
-            trigger.runTrigger(gate.gateActuallyOpen() ? 1.00 : 0.0);
+            gate.open();
+            trigger.fire(true, true);
         } else if (gamepad1.x) {
-            trigger.runTrigger(-1.0);
+            trigger.reverse();
             intakePower = -1.0;
         }
         else {
             intakePower = 0.0;
-            trigger.runTrigger(0); // try this
+            trigger.stopFiring(); // try this
         }
         intake.setIntakePower(intakePower);
 
@@ -96,6 +95,7 @@ public class FlywheelPFTuningPanels extends OpMode {
 
     @Override
     public void stop() {
+        intake.setIntakePower(0.0);
         trigger.stopFiring();
         gate.close();
     }

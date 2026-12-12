@@ -29,7 +29,7 @@ public class TurretPDFTuning extends OpMode {
     public void init() {
         robot.initTurret(hardwareMap);
         robot.initDrivetrain(hardwareMap);
-        turret = new Turret(robot);
+        turret = new Turret(robot.turretServo, robot.turretServo2, robot.turretEncoder, robot.turretHallEffect);
         drivetrain = new Drivetrain(hardwareMap);
         robot.pinpoint.resetPosAndIMU();
 

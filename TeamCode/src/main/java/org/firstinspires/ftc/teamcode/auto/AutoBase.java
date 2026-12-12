@@ -4,6 +4,8 @@ import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.lazy;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.groups.Groups.sequential;
+import com.pedropathing.ivy.groups.Groups;
 
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.ivy.Command;
@@ -135,8 +137,8 @@ public abstract class AutoBase extends OpMode {
     protected Command toPreGardenFlower() { return driveTo(preGardenFlowerPt, 5); }
     protected Command toPreGarden() {return driveTo(preGetGarden, 4); }
     protected Command toGarden() { return driveTo(getGarden, 2.5); }
-    protected Command toParkBottom() { return driveTo(parkBottom, 7); }
-    protected Command toParkTop() { return driveTo(parkTop, 7); }
+    protected Command toParkBottom() { return driveTo(parkBottom, 13); }
+    protected Command toParkTop() { return driveTo(parkTop, 13); }
 
     protected Command driveTo(Pose target, double timeLimit) {
         return lazy(() -> {
@@ -168,10 +170,13 @@ public abstract class AutoBase extends OpMode {
                     intakeWanted = goodConfig;
                     triggerWanted = goodConfig;
                 })
-                .setDone(() -> shootTimer.milliseconds() >= SHOOT_CYCLE_MS)
+                .setDone(() -> shootTimer.milliseconds() >= SHOOT_CYCLE_MS || storage.getAmt() <= 0)
                 .setEnd(endCondition -> {
                     intakeWanted = false;
                     triggerWanted = false;
+                    if (storage.getAmt() <= 0) {
+                        storage.setAmt(0);
+                    }
                 });
     }
 
@@ -264,9 +269,9 @@ public abstract class AutoBase extends OpMode {
         drivetrain.follower.update();
 
         intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
-        trigger = new Trigger(robot.triggerMotor, robot.transferMotor);
-        launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor, robot.hoodAngleServo);
-        turret = new Turret(robot);
+        trigger = new Trigger(robot.triggerMotor);
+        launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor);
+        turret = new Turret(robot.turretServo, robot.turretServo2, robot.turretEncoder, robot.turretHallEffect);
         gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
         shooterConfig = new ShooterConfig();
         intake.retractRamp();
@@ -278,37 +283,34 @@ public abstract class AutoBase extends OpMode {
     @Override
     public void start() {
         schedule(autoRoutine());
+        gate.close();
     }
 
     @Override
     public void loop() {
         drivetrain.follower.update();
-
+        gate.updateGate();
         Pose pose = drivetrain.follower.pose();
         shooterConfig.calculateShootingConfig(pose, drivetrain.getRobotTranslationalVelocity(), drivetrain.getRobotHeading(),
                 drivetrain.getRobotAngularVelocity(), ALLIANCE);
-        turret.updateTurretWOffset();
+        turret.updateTurret();
         storage.readBeamBreaks();
         launcher.setLauncher();
-        intake.updateIntake(intakeWanted, false);
-        if (intakeWanted) {
-            trigger.runTransfer(0.5);
-        } else {
-            trigger.runTransfer(0.0);
-        }
+        Scheduler.execute();
+        boolean feeding = false;
         if (triggerWanted) {
             gate.open();
             if (gate.gateActuallyOpen()) {
-                trigger.fire(launcher.goodShooterConfig(), turret.goodTurretConfig());
+                feeding = trigger.fire(true, true);
             }
         } else {
             trigger.stopFiring();
             gate.close();
         }
-
+        intake.updateIntake(feeding, intakeWanted, false);
         dataStorage.updatePoseStoragePose(pose);
         dataStorage.updateStorageCount(storage.getAmt());
-        Scheduler.execute();
+
 
         telemetry.addData("x", pose.x());
         telemetry.addData("y", pose.y());
@@ -322,9 +324,8 @@ public abstract class AutoBase extends OpMode {
         drivetrain.follower.stop();
         dataStorage.updatePoseStoragePose(drivetrain.follower.pose());
         dataStorage.updateStorageCount(storage.getAmt());
-        intake.updateIntake(false, false);
+        intake.setIntakePower(0.0);
         trigger.stopFiring();
-        trigger.runTransfer(0.0);
         gate.close();
         intake.retractRamp();
         robot.launchMotorPollen.setPower(0);
@@ -332,5 +333,107 @@ public abstract class AutoBase extends OpMode {
 
     public Command end() {
         return instant(this::requestOpModeStop);
+    }
+    public Command getParkFlower() {
+        return sequential(
+                toPreParkFlower(),
+                run(() -> intake.lowerRamp()),
+                toParkFlower(),
+                run(() -> intakeWanted = true),
+                waitMs(1000),
+                toPreParkFlower(),
+                toParkFlower(),
+                waitMs(1000),
+                toPreParkFlower(),
+                run(() -> intake.retractRamp()),
+                run(() -> intakeWanted = false)
+        );
+    }
+
+    public Command getGarden() {
+        return sequential(
+                toPreGarden(),
+                run(() -> intakeWanted = true),
+                toGarden(),
+                waitMs(500),
+                toPreGarden(),
+                toGarden(),
+                waitMs(500),
+                run(() -> intakeWanted = false)
+        );
+    }
+
+    public Command getGardenUntilFull() {
+        ElapsedTime timerout = new ElapsedTime();
+        return sequential(
+                run(timerout::reset),
+                toPreGarden(),
+                run(() -> intakeWanted = true),
+                Groups.loop(
+                    sequential(
+                        toGarden(),
+                        waitMs(500),
+                        toPreGarden()
+                    )
+                ).until(() -> storage.getAmt() >= 4 || timerout.seconds() > 4),
+                toPreGarden(),
+                run(() -> intakeWanted = false)
+        );
+    }
+
+    public Command getParkFlowerUntilFull() {
+        ElapsedTime timerout = new ElapsedTime();
+        return sequential(
+                run(timerout::reset),
+                toPreParkFlower(),
+                run(() -> intake.lowerRamp()),
+                Groups.loop(
+                    sequential(
+                        toParkFlower(),
+                        run(() -> intakeWanted = true),
+                        waitMs(1000),
+                        toPreParkFlower()
+                    )
+                ).until(() -> storage.getAmt() >= 4 || timerout.seconds() > 4),
+                toPreParkFlower(),
+                run(() -> intake.retractRamp()),
+                run(() -> intakeWanted = false)
+        );
+    }
+
+    public Command getGardenFlower() {
+        return sequential(
+                toPreGardenFlower(),
+                run(() -> intake.lowerRamp()),
+                toGardenFlower(),
+                run(() -> intakeWanted = true),
+                waitMs(1000),
+                toPreGardenFlower(),
+                toGardenFlower(),
+                waitMs(1000),
+                toPreGardenFlower(),
+                run(() -> intake.retractRamp()),
+                run(() -> intakeWanted = false)
+        );
+    }
+
+    public Command getGardenFlowerUntilFull() {
+        ElapsedTime timerout = new ElapsedTime();
+        return sequential(
+                run(timerout::reset),
+                toPreGardenFlower(),
+                run(() -> intake.lowerRamp()),
+                Groups.loop(
+                        sequential(
+                                toGardenFlower(),
+                                run(() -> intakeWanted = true),
+                                waitMs(1000),
+                                toPreGardenFlower()
+                        )
+                ).until(() -> storage.getAmt() >= 4 || timerout.seconds() > 4),
+                toPreGardenFlower(),
+                run(() -> intake.retractRamp()),
+                run(() -> intakeWanted = false)
+        );
     }
 }

@@ -7,8 +7,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 @Configurable
 public class Turret {
-    private final RobotHardware robot;
     private final CRServo turretServo;
+    private final CRServo turretServo2;
     private final DcMotorEx turretEncoder;
     private final TouchSensor hallEffectSensor;
 
@@ -52,18 +52,18 @@ public class Turret {
         MANUAL
     }
     private TurretState turretState = TurretState.LOCALIZING;
-    public Turret(RobotHardware robot) {
-        this.robot = robot;
-        this.turretServo = robot.turretServo;
-        this.turretEncoder = robot.turretEncoder;
-        hallEffectSensor = robot.turretHallEffect;
-        startTicks = turretEncoder.getCurrentPosition();
+    public Turret(CRServo turretServo, CRServo turretServo2, DcMotorEx turretEncoder, TouchSensor turretHallEffect) {
+        this.turretServo = turretServo;
+        this.turretServo2 = turretServo2;
+        this.turretEncoder = turretEncoder;
+        hallEffectSensor = turretHallEffect;
+        startTicks = getEncoderTicks();
     }
 
     public void updateTurret() {
         double deltaTime = timer.seconds();
         goalHeading = Math.toDegrees(Math.atan2(ShooterConfig.pollenElementVelocity[1], ShooterConfig.pollenElementVelocity[0]));
-        rawPos = robot.turretEncoder.getCurrentPosition();
+        rawPos = getEncoderTicks();
         currPos = rawPos - zeroOffset;
         timer.reset();
 
@@ -86,7 +86,7 @@ public class Turret {
     public void updateTurretWOffset() {
         double deltaTime = timer.seconds();
         goalHeading = Math.toDegrees(Math.atan2(ShooterConfig.pollenElementVelocity[1], ShooterConfig.pollenElementVelocity[0]));
-        rawPos = robot.turretEncoder.getCurrentPosition();
+        rawPos = getEncoderTicks();
         currPos = rawPos - zeroOffset;
         timer.reset();
 
@@ -108,25 +108,12 @@ public class Turret {
     }
 
     public void updateTurretVals() {
-        double deltaTime = timer.seconds();
         goalHeading = Math.toDegrees(Math.atan2(ShooterConfig.pollenElementVelocity[1], ShooterConfig.pollenElementVelocity[0]));
-        rawPos = robot.turretEncoder.getCurrentPosition();
+        int transformedTargetPosition = (int) targetHeadingToTargetPos(goalHeading);
+        activeTargetTicks = transformedTargetPosition;
+        rawPos = getEncoderTicks();
         currPos = rawPos - zeroOffset;
         timer.reset();
-
-        switch (turretState) {
-            case LOCALIZING:
-                break;
-            case AIMING:
-                //aim(deltaTime);
-                break;
-            case UNWINDING:
-                //emergencyUnWind(true, deltaTime); // true doesnt matter here
-                break;
-            case MANUAL:
-                break;
-        }
-
         lastPos = currPos;
     }
 
@@ -143,7 +130,7 @@ public class Turret {
                         startTicks = rawPos;
                         break;
                     }
-                    turretServo.setPower(-localizePow*3);
+                    setServosPower(-localizePow*3);
                     break;
                 case NEGATIVE:
                     if (rawPos <= (startTicks - localizeDx)) {
@@ -151,7 +138,7 @@ public class Turret {
                         localizeDx *= 2;
                         break;
                     }
-                    turretServo.setPower(-localizePow);
+                    setServosPower(-localizePow);
                     break;
                 case POSITIVE:
                     if (rawPos >= (startTicks + localizeDx)) {
@@ -159,16 +146,16 @@ public class Turret {
                         localizeDx *= 2;
                         break;
                     }
-                    turretServo.setPower(localizePow);
+                    setServosPower(localizePow);
                     break;
                 case UNDEFINED:
                     zeroOffset = startTicks;
                     turretState = TurretState.AIMING;
-                    turretServo.setPower(0.0);
+                    setServosPower(0.0);
                     break;
             }
         } else {
-            turretServo.setPower(0.0);
+            setServosPower(0.0);
             zeroOffset = rawPos;
             turretState = TurretState.AIMING;
         }
@@ -189,7 +176,7 @@ public class Turret {
                         localizeDx *= 2;
                         break;
                     }
-                    turretServo.setPower(-localizePow);
+                    setServosPower(-localizePow);
                     break;
                 case POSITIVE:
                     if (rawPos >= (startTicks + localizeDx)) {
@@ -197,26 +184,28 @@ public class Turret {
                         localizeDx *= 2;
                         break;
                     }
-                    turretServo.setPower(localizePow);
+                    setServosPower(localizePow);
                     break;
                 case UNDEFINED:
                     zeroOffset = startTicks;
                     turretState = TurretState.AIMING;
-                    turretServo.setPower(0.0);
+                    setServosPower(0.0);
                     break;
             }
         } else {
-            turretServo.setPower(0.0);
+            setServosPower(0.0);
             zeroOffset = rawPos;
+            currPos = 0;
+            lastPos = 0;
             turretState = TurretState.AIMING;
         }
     }
 
     private void lolcalizeTurret() {
-        zeroOffset = turretEncoder.getCurrentPosition();
+        zeroOffset = getEncoderTicks();
         currPos = 0;
         lastPos = 0;
-        turretServo.setPower(0.0);
+        setServosPower(0.0);
         turretState = TurretState.AIMING;
     }
 
@@ -256,7 +245,7 @@ public class Turret {
         if (startingUnwind) {
             candidateHeading += decrease ? -360.0 : 360.0;
         } else {
-            // Refresh the live target on the revolution we already chose.
+            //update the live target on chosen revolution
             targetHeadingToTargetPos(goalHeading);
             candidateHeading = continuousTargetHeading;
         }
@@ -339,7 +328,7 @@ public class Turret {
                 || (power < 0 && currPos <= RobotConfig.MIN_TURRET_TICKS + RobotConfig.TURRET_LIMIT_TICK_TOLERANCE)) {
             power = 0;
         }
-        robot.turretServo.setPower(power);
+        setServosPower(power);
     }
 
     public void setManualTurret() {
@@ -347,9 +336,6 @@ public class Turret {
     }
     public void setAutoTurret() {
         turretState = TurretState.AIMING;
-    }
-    public void manualSetPower(double power) {
-        turretServo.setPower(power);
     }
     public void manualSetPowerSafe(double power) {
         setSafePower(power);
@@ -369,17 +355,22 @@ public class Turret {
     public double getCurrPos() {
         return currPos;
     }
-
     public double getActiveTargetTicks() {
         return activeTargetTicks;
     }
-    public void resetTurret() {
-
-    }
     public void stopTurret() {
-        robot.turretServo.setPower(0.0);
+        setServosPower(0.0);
     }
     public TurretState getTurretState() {
         return turretState;
+    }
+
+    private double getEncoderTicks() {
+        return turretEncoder.getCurrentPosition();
+    }
+
+    private void setServosPower(double power) {
+        turretServo.setPower(power);
+        turretServo2.setPower(power);
     }
 }
