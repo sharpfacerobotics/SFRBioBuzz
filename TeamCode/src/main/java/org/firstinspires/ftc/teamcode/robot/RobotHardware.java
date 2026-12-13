@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.robot;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -46,10 +45,8 @@ public class RobotHardware {
     public GoBildaPinpointDriver pinpoint;
     //storage stuff
     public DigitalChannel intakeMouthBeam;
-    public DigitalChannel intakeLowBeam;
-    public DigitalChannel intakeHighBeam;
-    public DigitalChannel exitPollenFrontBeam;
-    public DigitalChannel exitPollenBackBeam;
+    public DigitalChannel intakeQueueBeam;
+    public DigitalChannel exitPollenBeam;
 
     public void init(HardwareMap hardwareMap) {
         // --- Hardware Map ---
@@ -113,19 +110,14 @@ public class RobotHardware {
     }
 
     public void initStorageBeams(HardwareMap hardwareMap) {
-        intakeMouthBeam = hardwareMap.get(DigitalChannel.class, RobotConfig.INTAKE_MOUTH_BEAM);
-        intakeMouthBeam.setMode(DigitalChannel.Mode.INPUT);
+        //intakeMouthBeam = hardwareMap.get(DigitalChannel.class, RobotConfig.INTAKE_MOUTH_BEAM);
+        //intakeMouthBeam.setMode(DigitalChannel.Mode.INPUT);
 
-        intakeLowBeam = hardwareMap.get(DigitalChannel.class, RobotConfig.INTAKE_QUEUE_BEAM_LOW);
-        intakeLowBeam.setMode(DigitalChannel.Mode.INPUT);
+        intakeQueueBeam = hardwareMap.get(DigitalChannel.class, RobotConfig.INTAKE_QUEUE_BEAM);
+        intakeQueueBeam.setMode(DigitalChannel.Mode.INPUT);
 
-        intakeHighBeam = hardwareMap.get(DigitalChannel.class, RobotConfig.INTAKE_QUEUE_BEAM_HIGH);
-        intakeHighBeam.setMode(DigitalChannel.Mode.INPUT);
+        exitPollenBeam = hardwareMap.get(DigitalChannel.class, RobotConfig.POLLEN_EXIT_BEAM);
+        exitPollenBeam.setMode(DigitalChannel.Mode.INPUT);
 
-        exitPollenFrontBeam = hardwareMap.get(DigitalChannel.class, RobotConfig.POLLEN_EXIT_BEAM_FRONT);
-        exitPollenFrontBeam.setMode(DigitalChannel.Mode.INPUT);
-
-        exitPollenBackBeam = hardwareMap.get(DigitalChannel.class, RobotConfig.POLLEN_EXIT_BEAM_BACK);
-        exitPollenBackBeam.setMode(DigitalChannel.Mode.INPUT);
     }
 }

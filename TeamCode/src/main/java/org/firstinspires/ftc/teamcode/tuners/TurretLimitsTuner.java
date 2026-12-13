@@ -16,6 +16,7 @@ public class TurretLimitsTuner extends OpMode {
     private Turret turret;
     private TelemetryManager panelsTelemetry;
     private double zeroOffset;
+    private boolean hallWasPressed = false;
 
 
     @Override
@@ -36,9 +37,11 @@ public class TurretLimitsTuner extends OpMode {
     @Override
     public void loop() {
         turret.updateTurretVals();
-        if (robot.turretHallEffect.isPressed()) {
+        if (robot.turretHallEffect.isPressed() && !hallWasPressed) {
             zeroOffset = turret.getCurrPos();
         }
+
+        hallWasPressed = robot.turretHallEffect.isPressed();
         double currentTicks = turret.getCurrPos() - zeroOffset;
 
         panelsTelemetry.addData("Current Position (ticks)", currentTicks);

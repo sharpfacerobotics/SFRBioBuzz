@@ -21,31 +21,29 @@ public class Storage {
     private boolean exitPollenBackBeamBroken;
 
     private boolean intakeMouthBeamWasBroken        = false;
-    private boolean intakeLowBeamWasBroken          = false;
+    public boolean intakeLowBeamWasBroken          = false;
     private boolean intakeHighBeamWasBroken         = false;
-    private boolean exitPollenFrontBeamWasBroken    = false;
+    public boolean exitPollenFrontBeamWasBroken    = false;
     private boolean exitPollenBackBeamWasBroken     = false;
 
     private boolean intakeQueueLastUpdateBroken = false;
     private boolean pollenExitLastUpdateBroken = false;
     private double powerAtBreaking = 0.0;
 
-    public static double INTAKE_PAIR_TIME_BETWEEN_PASSTHROUGHS = 0.05; //TUNE THIS
+    public static double INTAKE_PAIR_TIME_BETWEEN_PASSTHROUGHS = 0.1; //TUNE THIS
     public static double EXIT_PAIR_TIME_BETWEEN_PASSTHROUGHS = 0.002; //AND THIS
 
     public Storage(RobotHardware robot, Lights lights) {
         this.robot = robot;
         this.lights = lights;
         wasBroken.put(robot.intakeMouthBeam, false);
-        wasBroken.put(robot.intakeLowBeam, false);
-        wasBroken.put(robot.intakeHighBeam, false);
-        wasBroken.put(robot.exitPollenFrontBeam, false);
-        wasBroken.put(robot.exitPollenBackBeam, false);
+        wasBroken.put(robot.intakeQueueBeam, false);
+        wasBroken.put(robot.exitPollenBeam, false);
     }
 
     public void readBeamBreaks() {
         updateReads();
-        if (!bothConnected(robot.intakeHighBeam, robot.intakeLowBeam)) {
+        if (!robot.intakeQueueBeam.getState()) {
             intakeQueueLastUpdateBroken = true;
             powerAtBreaking = Intake.power;
             intakeTimer.reset();
@@ -59,7 +57,7 @@ public class Storage {
             intakeQueueLastUpdateBroken = false;
         }
 
-        if (!bothConnected(robot.exitPollenBackBeam, robot.exitPollenFrontBeam)) {
+        if (!robot.exitPollenBeam.getState()) {
             pollenExitLastUpdateBroken = true;
             pollenExitTimer.reset();
         } else if (pollenExitLastUpdateBroken && pollenExitTimer.seconds() > EXIT_PAIR_TIME_BETWEEN_PASSTHROUGHS) {
@@ -68,7 +66,7 @@ public class Storage {
             pollenExitLastUpdateBroken = false;
         }
 
-        if (amt >= 4 || (amt == 3 && !robot.intakeMouthBeam.getState())) {
+        if (amt >= 4 || (amt == 3 && false)) { //false was !robot.intakeMouthBeam.getState()
             lights.setColor(Lights.LightColor.RED);
         } else if (amt == 3) {
             lights.setColor(Lights.LightColor.BLUE);
@@ -78,18 +76,15 @@ public class Storage {
         updatePast();
     }
     private void updateReads() {
-        intakeMouthBeamBroken       = !robot.intakeMouthBeam.getState();
-        intakeLowBeamBroken         = !robot.intakeLowBeam.getState();
-        intakeHighBeamBroken        = !robot.intakeHighBeam.getState();
-        exitPollenFrontBeamBroken   = !robot.exitPollenFrontBeam.getState();
-        exitPollenBackBeamBroken    = !robot.exitPollenBackBeam.getState();
+        intakeMouthBeamBroken       = false;
+        intakeLowBeamBroken         = !robot.intakeQueueBeam.getState();
+        intakeHighBeamBroken        = false;
+        exitPollenBackBeamBroken    = !robot.exitPollenBeam.getState();
 
 
         wasBroken.put(robot.intakeMouthBeam, intakeMouthBeamWasBroken);
-        wasBroken.put(robot.intakeLowBeam, intakeLowBeamWasBroken);
-        wasBroken.put(robot.intakeHighBeam, intakeHighBeamWasBroken);
-        wasBroken.put(robot.exitPollenFrontBeam, exitPollenFrontBeamWasBroken);
-        wasBroken.put(robot.exitPollenBackBeam, exitPollenBackBeamWasBroken);
+        wasBroken.put(robot.intakeQueueBeam, intakeLowBeamWasBroken);
+        wasBroken.put(robot.exitPollenBeam, exitPollenFrontBeamWasBroken);
     }
 
     private void updatePast() {
@@ -106,7 +101,7 @@ public class Storage {
 
     public void resetAmt() {
         amt = 0;
-        lights.tempNewColor(Lights.LightColor.WHITE, 0.5);
+        lights.tempNewColor(Lights.LightColor.WHITE, 0.2);
     }
 
     public void setAmt(int amt) {

@@ -8,6 +8,11 @@ public class Gate{
     private double GATE_OPEN_POS;
     private double GATE_CLOSE_POS;
     private ElapsedTime timer = new ElapsedTime();
+    private enum GateState {
+        OPEN,
+        CLOSED
+    }
+    private GateState gateState = GateState.CLOSED;
     public Gate(Servo gateServo, double openPos, double closePos) {
         this.gateServo = gateServo;
         GATE_CLOSE_POS = closePos;
@@ -18,9 +23,11 @@ public class Gate{
             timer.reset();
         }
         gateServo.setPosition(GATE_OPEN_POS);
+        gateState = GateState.OPEN;
     }
     public void close(){
         gateServo.setPosition(GATE_CLOSE_POS);
+        gateState = GateState.CLOSED;
     }
     public void setPosition(double position) {
         gateServo.setPosition(position);
@@ -29,7 +36,7 @@ public class Gate{
         return gateServo.getPosition();
     }
     public boolean commandedOpen() {
-        return gateServo.getPosition() == GATE_OPEN_POS;
+        return gateState == GateState.OPEN;
     }
     public boolean gateActuallyOpen() {
         return timer.seconds() > RobotConfig.GATE_OPEN_TIME && commandedOpen();

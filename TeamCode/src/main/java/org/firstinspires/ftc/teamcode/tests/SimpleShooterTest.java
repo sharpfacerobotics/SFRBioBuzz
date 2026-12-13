@@ -33,53 +33,54 @@ public class SimpleShooterTest extends OpMode {
     private RobotHardware robot = new RobotHardware();
     private Intake intake;
     private Trigger trigger;
+    private Gate gate;
     public static boolean runPath = false;
-    private DcMotorEx launchMotorPollen;
+    private PollenLauncher launchMotorPollen;
 
 
     @Override
     public void init() {
         robot.initIntakeTrigger(hardwareMap);
+        robot.initLaunchMotor(hardwareMap);
         intake = new Intake(robot.intakeMotor);
         trigger = new Trigger(robot.triggerMotor);
-
-
-
-        launchMotorPollen     = hardwareMap.get(DcMotorEx.class, RobotConfig.LAUNCH_MOTOR_POLLEN);
-        launchMotorPollen.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        launchMotorPollen.setDirection(DcMotorEx.Direction.REVERSE);
-        launchMotorPollen.setZeroPowerBehavior(RobotConfig.LAUNCH_ZERO_POWER_BEHAVIOR);
+        gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
+        launchMotorPollen = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor);
     }
 
     @Override
     public void loop() {
-        launchMotorPollen.setVelocity(1550);
-
+        launchMotorPollen.setLauncher(1550);
+        gate.updateGate();
         if (gamepad1.a) {
             intakePower = 1;
             trigger.stopFiring();
         } else if (gamepad1.b || runPath) {
             intakePower = 1;
-            trigger.fire(true, true);
+            trigger.fire(launchMotorPollen.goodShooterConfig() && gate.gateActuallyOpen(), true);
         } else if (gamepad1.x) {
             trigger.reverse();
             intakePower = -1.0;
         } else if (gamepad1.y) {
             intakePower = 0.0;
-            trigger.fire(true, true);
+            trigger.fire(gate.gateActuallyOpen(), true);
         }
         else {
             intakePower = 0.0;
             trigger.stopFiring();
+            gate.close();
+        }
+        if (gamepad1.bWasPressed() || gamepad1.yWasPressed()) {
+            gate.open();
         }
         intake.setIntakePower(intakePower);
 
         double targetVelocity = 1550;
 
         telemetry.addData("Target Velocity", targetVelocity);
-        telemetry.addData("Current Velocity", launchMotorPollen.getVelocity());
-        telemetry.addData("Velocity Error", targetVelocity - launchMotorPollen.getVelocity());
-
+        telemetry.addData("Velocity Error", targetVelocity - launchMotorPollen.getCurrVelocity());
+        telemetry.addData("gate state", gate.gateActuallyOpen());
+        telemetry.addData("gsate  commandewd open", gate.commandedOpen());
 
         telemetry.addData("Status", "Running");
 

@@ -36,6 +36,8 @@ public class IntakeTest extends OpMode {
         } else {
             gate.close();
         }
+        intake.updateFlowerIntake(gamepad1.bWasPressed());
+
         boolean feeding = feedRequested && gate.gateActuallyOpen();
         if (feeding) {
             trigger.fire(true, true);

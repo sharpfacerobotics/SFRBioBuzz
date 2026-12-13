@@ -10,6 +10,7 @@ public class Intake {
     private final Servo flowerRampServoLeft;
     public static double power;
     private ElapsedTime timer = new ElapsedTime();
+    private int amtPressed = 0;
     private boolean rampLowered = false;
 
     public Intake(DcMotor intakeMotor) {
@@ -40,6 +41,17 @@ public class Intake {
             emergencyOuttake();
         } else {
             apply(0.0);
+        }
+    }
+
+    public void updateFlowerIntake(boolean buttonWasPressed) {
+        if (buttonWasPressed) {
+            amtPressed += 1;
+        }
+        if (amtPressed % 2 == 0) {
+            retractRamp();
+        } else {
+            lowerRamp();
         }
     }
 

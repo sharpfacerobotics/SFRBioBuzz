@@ -14,7 +14,7 @@ public class PollenLauncher {
     private DcMotorEx launchMotor;
     private VoltageSensor voltageSensor;
     public static double OVERLOAD_ERROR = 40;
-    public static double kP = 0.000;
+    public static double kP = 0.007;
     public static double kF = 0.00042;
     public static double kS = 0.09;
     public static double[] rawVoltage = {
@@ -139,6 +139,12 @@ public class PollenLauncher {
             pow = 0.0;
         }
         launchMotor.setPower(Range.clip(pow, 0, 1));
+    }
+
+    public void setVelocity(double velocity) {
+        currVel = launchMotor.getVelocity();
+        this.targetVel = velocity;
+        launchMotor.setVelocity(velocity);
     }
 
     private double compensateForVoltage(double pow) {

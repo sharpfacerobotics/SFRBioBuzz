@@ -15,6 +15,8 @@ import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
+import org.firstinspires.ftc.teamcode.robot.Turret;
+
 @Configurable
 @TeleOp(name="FlywheelPFTuningPanels", group="Tuners")
 public class FlywheelPFTuningPanels extends OpMode {
@@ -23,6 +25,7 @@ public class FlywheelPFTuningPanels extends OpMode {
     private Intake intake;
     private Gate gate;
     private Trigger trigger;
+    private Turret turret;
     private TelemetryManager panelsTelemetry;
 
     public static double velocity = 1500;
@@ -35,9 +38,11 @@ public class FlywheelPFTuningPanels extends OpMode {
     public void init() {
         robot.initIntakeTrigger(hardwareMap);
         robot.initLaunchMotor(hardwareMap);
+        robot.initTurret(hardwareMap);
         intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
         gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
         gate.close();
+        turret = new Turret(robot.turretServo, robot.turretServo2, robot.turretEncoder, robot.turretHallEffect);
         trigger =  new Trigger(robot.triggerMotor);
         launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor);
 
@@ -50,19 +55,13 @@ public class FlywheelPFTuningPanels extends OpMode {
 
     @Override
     public void loop() {
+        turret.holdPos(robot.turretEncoder.getCurrentPosition());
         launcher.setLauncher(velocity);
-        gate.updateGate();
-        if (gamepad1.a || runTrigger || gamepad1.y) {
-            gate.open();
-        } else {
-            gate.close();
-        }
+        gate.open();
         if (runTrigger || gamepad1.b) {
-            intakePower = 1;
-            trigger.fire(launcher.goodShooterConfig() && gate.gateActuallyOpen(), true);
+            intakePower = 1.0;
         } else if (gamepad1.y) {
             intakePower = 1;
-            gate.open();
             trigger.fire(true, true);
         } else if (gamepad1.x) {
             trigger.reverse();
@@ -70,7 +69,7 @@ public class FlywheelPFTuningPanels extends OpMode {
         }
         else {
             intakePower = 0.0;
-            trigger.stopFiring(); // try this
+            trigger.stopFiring(); // try this8
         }
         intake.setIntakePower(intakePower);
 

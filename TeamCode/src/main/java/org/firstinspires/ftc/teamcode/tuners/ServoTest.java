@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 @TeleOp(name="ServoTest", group="Tuners")
 public class ServoTest extends OpMode {
     private Servo servo1;
-    public static String name = RobotConfig.POLLEN_GATE_SERVO;
+    public static String name = RobotConfig.FLOWER_RAMP_SERVO_RIGHT;
     public static double pos = RobotConfig.POLLEN_GATE_CLOSED_POS;
     @Override
     public void init() {

@@ -156,7 +156,9 @@ public class Turret {
             }
         } else {
             setServosPower(0.0);
-            zeroOffset = rawPos;
+            zeroOffset = rawPos + RobotConfig.HALL_TO_ZERO_OFFSET_TICKS;
+            currPos = rawPos - zeroOffset;
+            lastPos = currPos;
             turretState = TurretState.AIMING;
         }
     }
@@ -194,9 +196,9 @@ public class Turret {
             }
         } else {
             setServosPower(0.0);
-            zeroOffset = rawPos;
-            currPos = 0;
-            lastPos = 0;
+            zeroOffset = rawPos + RobotConfig.HALL_TO_ZERO_OFFSET_TICKS;
+            currPos = rawPos - zeroOffset;
+            lastPos = currPos;
             turretState = TurretState.AIMING;
         }
     }
@@ -235,6 +237,26 @@ public class Turret {
             power = Range.clip(Pterm + Dterm + Fterm + Sterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
         }
 
+        setSafePower(power);
+    }
+
+    public void holdPos(double targetTick) {
+        double deltaTime = timer.seconds();
+        double tickError = targetTick - currPos;
+        double Pterm = kP * tickError;
+        double Dterm = 0;
+        double Fterm = -kF * ShooterConfig.currentRobotAngularVel;
+        double Sterm = kS * Math.signum(tickError);
+        if (deltaTime > 0) {
+            Dterm = -kD * (currPos - lastPos) / deltaTime;
+        }
+
+        if (Math.abs(tickError) < RobotConfig.TURRET_TICK_TOLERANCE) {
+            power = Range.clip(Fterm + Dterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
+        } else {
+            power = Range.clip(Pterm + Dterm + Fterm + Sterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
+        }
+        timer.reset();
         setSafePower(power);
     }
 
@@ -366,7 +388,7 @@ public class Turret {
     }
 
     private double getEncoderTicks() {
-        return turretEncoder.getCurrentPosition();
+        return -turretEncoder.getCurrentPosition();
     }
 
     private void setServosPower(double power) {

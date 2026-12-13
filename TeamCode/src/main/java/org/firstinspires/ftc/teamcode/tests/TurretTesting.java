@@ -56,7 +56,7 @@ public class TurretTesting extends OpMode {
         double lateral = applyDeadband(gamepad1.left_stick_x);
         double yaw = applyDeadband(-gamepad1.right_stick_x);
 
-        drivetrain.drive(axial, lateral, yaw);
+        //drivetrain.drive(axial, lateral, yaw);
 
         drivetrain.follower.update();
 

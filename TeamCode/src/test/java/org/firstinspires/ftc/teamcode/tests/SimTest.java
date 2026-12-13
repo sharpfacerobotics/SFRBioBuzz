@@ -101,10 +101,8 @@ public class SimTest {
         simHardwareMap.register(RobotConfig.LIGHT, mock(ServoImplEx.class));
 
         registerClearBeam(simHardwareMap, RobotConfig.INTAKE_MOUTH_BEAM);
-        registerClearBeam(simHardwareMap, RobotConfig.INTAKE_QUEUE_BEAM_LOW);
-        registerClearBeam(simHardwareMap, RobotConfig.INTAKE_QUEUE_BEAM_HIGH);
-        registerClearBeam(simHardwareMap, RobotConfig.POLLEN_EXIT_BEAM_FRONT);
-        registerClearBeam(simHardwareMap, RobotConfig.POLLEN_EXIT_BEAM_BACK);
+        registerClearBeam(simHardwareMap, RobotConfig.INTAKE_QUEUE_BEAM);
+        registerClearBeam(simHardwareMap, RobotConfig.POLLEN_EXIT_BEAM);
 
         SimConfig simConfig = new SimConfig();
         simConfig.gamepad1Keybinds = new DefaultKeybinds();

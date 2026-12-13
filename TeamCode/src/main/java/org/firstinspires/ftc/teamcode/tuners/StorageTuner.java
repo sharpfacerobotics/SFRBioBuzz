@@ -33,12 +33,19 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.robot.Intake;
 import org.firstinspires.ftc.teamcode.robot.Lights;
+import org.firstinspires.ftc.teamcode.robot.PollenLauncher;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.Storage;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
+
+import java.util.ArrayList;
+
+import dalvik.system.DelegateLastClassLoader;
+
 @Configurable
 @TeleOp(name="StorageTuner", group="Tuners")
 public class StorageTuner extends OpMode {
@@ -46,20 +53,51 @@ public class StorageTuner extends OpMode {
     public static double intakePassthroughTime = 0.05;
     public static double exitPassthroughTime = 0.002;
     private Storage storage;
+    private Intake intake;
+    private Trigger trigger;
     private Lights lights;
+    private PollenLauncher launcher;
+    private ArrayList<Double> timerlist = new ArrayList<Double>();
+    private ElapsedTime timer = new ElapsedTime();
     @Override
     public void init() {
         robot.initStorageBeams(hardwareMap);
         robot.initLights(hardwareMap);
+        robot.initIntakeTrigger(hardwareMap);
+        robot.initLaunchMotor(hardwareMap);
+        trigger = new Trigger(robot.triggerMotor);
         lights = new Lights(robot.light);
+        launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor);
+        intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
         storage = new Storage(robot, lights);
-        Intake.power = 1.0;
     }
     @Override
     public void loop() {
+        intake.updateIntake(gamepad1.a || gamepad1.b, false, gamepad1.x);
+        if (gamepad1.b) {
+            trigger.fire(true, true);
+        } else if (gamepad1.x) {
+            trigger.reverse();
+        } else {
+            trigger.stopFiring();
+        }
+        if (gamepad1.yWasPressed()) {
+            storage.resetAmt();
+        }
+        if (!robot.exitPollenBeam.getState() && !storage.exitPollenFrontBeamWasBroken) {
+            timerlist.add(timer.seconds());
+            timer.reset();
+        }
+        launcher.setLauncher(1500);
         storage.readBeamBreaks();
         storage.setIntakePassthroughTime(intakePassthroughTime);
         storage.setExitPassthroughTime(exitPassthroughTime);
+        for (double time : timerlist) {
+            telemetry.addData("time", time);
+        }
         telemetry.addData("amt in", storage.getAmt());
+        telemetry.addData("queue", robot.intakeQueueBeam.getState());
+        telemetry.addData("exit", robot.exitPollenBeam.getState());
+
     }
 }

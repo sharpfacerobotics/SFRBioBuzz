@@ -48,10 +48,8 @@ public class RobotConfig {
     public static final String FLOWER_RAMP_SERVO_RIGHT = "flower_intake_right";
 
     public static final String INTAKE_MOUTH_BEAM  = "mouth_beam";
-    public static final String INTAKE_QUEUE_BEAM_LOW  = "beam_low";
-    public static final String INTAKE_QUEUE_BEAM_HIGH = "beam_high";
-    public static final String POLLEN_EXIT_BEAM_FRONT  = "exit_beam_front";
-    public static final String POLLEN_EXIT_BEAM_BACK = "exit_beam_back";
+    public static final String INTAKE_QUEUE_BEAM  = "queue_beam";
+    public static final String POLLEN_EXIT_BEAM  = "exit_beam";
 
     // Lights
     public static final String LIGHT = "light";
@@ -71,22 +69,21 @@ public class RobotConfig {
 
     // Intake
     public static final double INTAKE_POWER = 1.0;
-    public static final double OUTTAKE_POWER = -0.7;
-    public static double INTAKE_SLOW_POWER    = 0.5;
+    public static final double OUTTAKE_POWER = -1.0;
 
     // Flower ramp
-    public static final double FLOWER_RAMP_LEFT_LOWERED_POS = 0.34;
-    public static final double FLOWER_RAMP_LEFT_RETRACTED_POS = 0.388;
-    public static final double FLOWER_RAMP_RIGHT_LOWERED_POS = 0.57;
-    public static final double FLOWER_RAMP_RIGHT_RETRACTED_POS = 0.51;
-    public static final double FLOWER_LOWER_TIME = 0.2;
+    public static final double FLOWER_RAMP_LEFT_LOWERED_POS = 0.307;
+    public static final double FLOWER_RAMP_LEFT_RETRACTED_POS = 0.37;
+    public static final double FLOWER_RAMP_RIGHT_LOWERED_POS = 0.62;
+    public static final double FLOWER_RAMP_RIGHT_RETRACTED_POS = 0.2;
+    public static final double FLOWER_LOWER_TIME = 0.7;
 
     // Storage
     public static final double INTAKE_PAIR_TIME_BETWEEN_PASSTHROUGHS = 0.05; //TUNE THIS
     public static final double EXIT_PAIR_TIME_BETWEEN_PASSTHROUGHS = 0.002; //AND THIS
 
     // Trigger and gate
-    public static final double GATE_OPEN_TIME = 0.2;
+    public static final double GATE_OPEN_TIME = 0.6;
     public static final double TRIGGER_FEED_POWER = 1.0;
     public static final double TRIGGER_REVERSE_POWER = -1.0;
     public static final double POLLEN_GATE_OPEN_POS = 0.218;
@@ -99,9 +96,10 @@ public class RobotConfig {
     public static final double TURRET_LIMIT_TICK_TOLERANCE = 30;
 
     public static final double MAX_TURRET_POWER = 0.99;
-    public static final double MAX_TURRET_TICKS = 8033;
-    public static final double MIN_TURRET_TICKS = -1560;
+    public static final double HALL_TO_ZERO_OFFSET_TICKS = 200;
 
+    public static final double MAX_TURRET_TICKS = 8033 + HALL_TO_ZERO_OFFSET_TICKS;
+    public static final double MIN_TURRET_TICKS = -1560 + HALL_TO_ZERO_OFFSET_TICKS;
 
     public static final double TURRET_GEAR_TEETH = 145;
     public static final double TURRET_GEAR_LINKAGE_TEETH = 57;
