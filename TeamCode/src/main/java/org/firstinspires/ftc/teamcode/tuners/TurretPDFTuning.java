@@ -4,6 +4,7 @@ package org.firstinspires.ftc.teamcode.tuners;
 import static org.firstinspires.ftc.teamcode.tests.RobotTestTeleOp.applyDeadband;
 
 import com.bylazar.configurables.PanelsConfigurables;
+import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -15,7 +16,7 @@ import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
 import org.firstinspires.ftc.teamcode.robot.Turret;
-
+@Configurable
 @TeleOp(name = "TurretPDFTuning", group = "Tuners")
 public class TurretPDFTuning extends OpMode {
     public static double targetHeadingDegrees = 0.0;
@@ -51,7 +52,7 @@ public class TurretPDFTuning extends OpMode {
         double lateral = applyDeadband(gamepad1.left_stick_x);
         double yaw = applyDeadband(-gamepad1.right_stick_x);
 
-        drivetrain.drive(axial, lateral, yaw);
+        drivetrain.simpleDrive(axial, lateral, yaw);
 
         drivetrain.follower.update();
 

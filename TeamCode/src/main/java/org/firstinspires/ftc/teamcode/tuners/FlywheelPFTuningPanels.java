@@ -58,20 +58,17 @@ public class FlywheelPFTuningPanels extends OpMode {
         turret.holdPos(robot.turretEncoder.getCurrentPosition());
         launcher.setLauncher(velocity);
         gate.open();
-        if (runTrigger || gamepad1.b) {
-            intakePower = 1.0;
+        intake.updateIntake(gamepad1.a || gamepad1.b || gamepad1.y, false, gamepad1.x);
+        if (gamepad1.b) {
+            trigger.fire(launcher.goodShooterConfig(), true);
         } else if (gamepad1.y) {
-            intakePower = 1;
             trigger.fire(true, true);
-        } else if (gamepad1.x) {
+        }
+        else if (gamepad1.x) {
             trigger.reverse();
-            intakePower = -1.0;
+        } else {
+            trigger.stopFiring();
         }
-        else {
-            intakePower = 0.0;
-            trigger.stopFiring(); // try this8
-        }
-        intake.setIntakePower(intakePower);
 
         double currentVelocity1 = launcher.getCurrVelocity();
         double error1 = velocity - currentVelocity1;

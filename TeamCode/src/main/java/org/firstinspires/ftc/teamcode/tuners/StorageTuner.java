@@ -73,15 +73,18 @@ public class StorageTuner extends OpMode {
     }
     @Override
     public void loop() {
-        intake.updateIntake(gamepad1.a || gamepad1.b, false, gamepad1.x);
+        intake.updateIntake(gamepad1.a || gamepad1.b || gamepad1.y, false, gamepad1.x);
         if (gamepad1.b) {
+            trigger.fire(launcher.goodShooterConfig(), true);
+        } else if (gamepad1.y) {
             trigger.fire(true, true);
-        } else if (gamepad1.x) {
+        }
+        else if (gamepad1.x) {
             trigger.reverse();
         } else {
             trigger.stopFiring();
         }
-        if (gamepad1.yWasPressed()) {
+        if (gamepad1.rightBumperWasPressed()) {
             storage.resetAmt();
         }
         if (!robot.exitPollenBeam.getState() && !storage.exitPollenFrontBeamWasBroken) {

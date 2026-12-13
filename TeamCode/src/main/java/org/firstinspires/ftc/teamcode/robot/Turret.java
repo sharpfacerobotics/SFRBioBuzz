@@ -13,9 +13,9 @@ public class Turret {
     private final TouchSensor hallEffectSensor;
 
 
-    public static double kP = 0.0005;
+    public static double kP = 0.00025;
     public static double unwindKP = 0.005;
-    public static double kD = 0.00002;
+    public static double kD = 0.00001;
     public static double kF = 0.1;
     public static double kS = 0.01; //static power to overcome friction
     private double lastPos = 0.0;
