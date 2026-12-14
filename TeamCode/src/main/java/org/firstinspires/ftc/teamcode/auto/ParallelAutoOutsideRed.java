@@ -14,7 +14,7 @@ public class ParallelAutoOutsideRed extends AutoBase {
     public ParallelAutoOutsideRed() {
         ALLIANCE = RobotConfig.AllianceColor.RED;
         AUTO_SIDE = RobotConfig.AutoSide.OUTSIDE;
-        start = PoseFactory.degrees().of(40.6884, 9.056, 90);
+        start = PoseFactory.degrees().of(38.649, 6.189, 90);
     }
 
     @Override
@@ -22,21 +22,21 @@ public class ParallelAutoOutsideRed extends AutoBase {
         return sequential(
                 toGardenSideShootOutside(),
                 waitMs(500),
-                shootCycle(),
+                shootCycleForce(),
 
                 //get garden
                 getGardenUntilFull(),
 
                 //shoot
                 toParkSideShootOutside(),
-                shootCycle(),
+                shootCycleForce(),
 
                 //get Garden Flower
                 getGardenFlowerUntilFull(),
 
                 //shoot
                 toParkSideShootOutside(),
-                shootCycle(),
+                shootCycleForce(),
 
                 //park
                 toParkBottom(),

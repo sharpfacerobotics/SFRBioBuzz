@@ -13,15 +13,15 @@ public class Turret {
     private final TouchSensor hallEffectSensor;
 
 
-    public static double kP = 0.00025;
-    public static double unwindKP = 0.005;
-    public static double kD = 0.00001;
-    public static double kF = 0.1;
-    public static double kS = 0.01; //static power to overcome friction
+    public static double kP = 0.00007;
+    public static double unwindKP = 0.0001;
+    public static double kD = 0.000005;
+    public static double kF = 0.1135;
+    public static double kS = 0.07; //static power to overcome friction
     private double lastPos = 0.0;
     private double power = 0.0;
 
-    private double localizePow = 0.2;
+    private double localizePow = 0.15;
     private double localizeDx = 10;
     private double zeroOffset = 0;
     private double startTicks;
@@ -31,6 +31,7 @@ public class Turret {
     private double activeTargetTicks = Double.NaN;
     public double continuousTargetHeading = Double.NaN;
     public double targetTurretHeading = Double.NaN;
+    private boolean hallEffectWasPressed = false;
     private final ElapsedTime timer = new ElapsedTime();
 
     public void restartTimer() {
@@ -66,6 +67,9 @@ public class Turret {
         rawPos = getEncoderTicks();
         currPos = rawPos - zeroOffset;
         timer.reset();
+        if (hallEffectSensor.isPressed()) {
+            relocalizeIfLimitHit(true, hallEffectWasPressed);
+        }
 
         switch (turretState) {
             case LOCALIZING:
@@ -82,6 +86,7 @@ public class Turret {
         }
 
         lastPos = currPos;
+        hallEffectWasPressed = hallEffectSensor.isPressed();
     }
     public void updateTurretWOffset() {
         double deltaTime = timer.seconds();
@@ -343,6 +348,14 @@ public class Turret {
             }
         }
         return null;
+    }
+
+    private void relocalizeIfLimitHit(boolean hallEffectIsPressed, boolean hallEffectWasPressed) {
+        if (hallEffectIsPressed && !hallEffectWasPressed) {
+            zeroOffset = rawPos + RobotConfig.HALL_TO_ZERO_OFFSET_TICKS;
+            currPos = rawPos - zeroOffset;
+            lastPos = currPos;
+        }
     }
 
     private void setSafePower(double power) {

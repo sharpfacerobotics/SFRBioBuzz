@@ -50,7 +50,7 @@ public class Drivetrain {
     }
 
     public void simpleDrive(double axial, double lateral, double yaw) {
-        follower.manual(axial, lateral, yaw);
+        follower.manual(axial, -lateral, -yaw);
     }
     private void cancelAutoDrive() {
         follower.stop();

@@ -14,7 +14,7 @@ public class ParallelAutoOutsideBlue extends AutoBase {
     public ParallelAutoOutsideBlue() {
         ALLIANCE = RobotConfig.AllianceColor.BLUE;
         AUTO_SIDE = RobotConfig.AutoSide.OUTSIDE;
-        start = PoseFactory.degrees().of(105.8883, 132.8487, 270);
+        start = PoseFactory.degrees().of(104.041, 131.824, 270);
     }
 
     @Override

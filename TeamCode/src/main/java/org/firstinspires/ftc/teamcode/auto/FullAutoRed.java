@@ -14,7 +14,7 @@ public class FullAutoRed extends AutoBase {
     public FullAutoRed() {
         ALLIANCE = RobotConfig.AllianceColor.RED;
         AUTO_SIDE = RobotConfig.AutoSide.TRANSVERSAL;
-        start = PoseFactory.degrees().of(58.6072, 10.1332, 90);
+        start = PoseFactory.degrees().of(54.873, 6.108, 90);
     }
 
     @Override

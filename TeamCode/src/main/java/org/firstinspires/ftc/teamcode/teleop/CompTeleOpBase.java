@@ -51,7 +51,6 @@ public abstract class CompTeleOpBase extends OpMode {
     private final DataStorage dataStorage = new DataStorage();
     public static String selectedElement = POLLEN;
     private boolean lastTurretModeButton;
-    private boolean triggerWasPressed = false;
     private boolean manualTurret = false;
     private final Pose startPose = poseFactory.of(132.75, 133, 0);
 
@@ -157,8 +156,8 @@ public abstract class CompTeleOpBase extends OpMode {
 
         drivetrain.drive(axial, lateral, yaw);
 
-        boolean fireRequested = gamepad2.right_trigger > 0.1;
-        if (gamepad1.aWasPressed() && drivetrain.follower.pose() != parkPt) {
+        boolean fireRequested = gamepad2.b;
+        if (gamepad1.yWasPressed() && drivetrain.follower.pose() != parkPt) {
             drivetrain.followPath(drivetrain.bassToPath(drivetrain.follower.pose(), parkPt, planner));
 
         } else {
@@ -168,10 +167,14 @@ public abstract class CompTeleOpBase extends OpMode {
                 drivetrain.drive(axial, lateral, yaw);
             }
         }
-        if (gamepad2.a || fireRequested || gamepad2.y) {
-            gate.open();
+        if (fireRequested || gamepad2.y) {
+            if (!gate.commandedOpen()) {
+                gate.open();
+            }
         } else {
-            gate.close();
+            if (gate.commandedOpen()) {
+                gate.close();
+            }
         }
 
         boolean feeding = false;
@@ -183,7 +186,10 @@ public abstract class CompTeleOpBase extends OpMode {
         } else {
             trigger.stopFiring();
         }
-        intake.updateIntake(feeding, gamepad1.left_trigger_pressed || fireRequested, gamepad1.x);
+        if (gamepad2.x || gamepad1.x) {
+            trigger.reverse();
+        }
+        intake.updateIntake(feeding, gamepad1.a || fireRequested, gamepad1.x);
 
         boolean turretModePressed = gamepad2.back && !lastTurretModeButton;
         if (turretModePressed) {

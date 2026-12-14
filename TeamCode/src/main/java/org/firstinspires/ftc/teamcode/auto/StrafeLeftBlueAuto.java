@@ -13,7 +13,7 @@ public class StrafeLeftBlueAuto extends AutoBase {
     public StrafeLeftBlueAuto() {
         ALLIANCE = RobotConfig.AllianceColor.BLUE;
         AUTO_SIDE = RobotConfig.AutoSide.OUTSIDE;
-        start = PoseFactory.degrees().of(132.20, 59.85, 180);
+        start = PoseFactory.degrees().of(135.099, 60.121, 180);
     }
 
     @Override

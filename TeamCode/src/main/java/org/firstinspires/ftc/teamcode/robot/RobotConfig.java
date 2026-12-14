@@ -96,7 +96,7 @@ public class RobotConfig {
     public static final double TURRET_LIMIT_TICK_TOLERANCE = 30;
 
     public static final double MAX_TURRET_POWER = 0.99;
-    public static final double HALL_TO_ZERO_OFFSET_TICKS = 200;
+    public static final double HALL_TO_ZERO_OFFSET_TICKS = 187;
 
     public static final double MAX_TURRET_TICKS = 8033 + HALL_TO_ZERO_OFFSET_TICKS;
     public static final double MIN_TURRET_TICKS = -1560 + HALL_TO_ZERO_OFFSET_TICKS;

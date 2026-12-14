@@ -15,7 +15,7 @@ public class OppositeShootBlue extends AutoBase {
         ALLIANCE = RobotConfig.AllianceColor.BLUE;
         AUTO_SIDE = RobotConfig.AutoSide.INSIDE;
 
-        start = PoseFactory.degrees().of(82.8118, 8.6605, 90);
+        start = PoseFactory.degrees().of(83.971, 5.006, 90);
     }
 
     @Override

@@ -40,6 +40,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.robot.Drivetrain;
+import org.firstinspires.ftc.teamcode.robot.PollenLauncher;
 import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 
 import java.util.ArrayList;
@@ -57,7 +58,7 @@ public class DrivetrainTest extends OpMode {
     private BassPlanner planner;
     private Configuration configuration = new Configuration(12, new Bounds(new Node2D(0,0), 141.5, 141.5));
     private final PoseFactory poseFactory = PoseFactory.degrees();
-    private final Pose parkPt = poseFactory.of(10.3886, 97.2314, 0);
+    private final Pose parkPt = poseFactory.of(17.282, 92.257, 349.587);
 
     @Override
     public void init() {
@@ -68,7 +69,7 @@ public class DrivetrainTest extends OpMode {
     }
     @Override
     public void start() {
-        drivetrain.follower.setPose(poseFactory.of(8.5682, 8.3108, 90));
+        drivetrain.follower.setPose(poseFactory.of(7.90625, 6.78125, 90));
     }
     @Override
     public void loop() {
@@ -86,7 +87,7 @@ public class DrivetrainTest extends OpMode {
             List<Path> paths = new ArrayList<>();
             List<Node2D> pts = planner.getResultList();
             for (int i = 0; i < pts.size() - 1; ++i) {
-                paths.add(line(nodeToPose(pts.get(i)), nodeToPose(pts.get(i+1))).constant(drivetrain.follower.pose().heading()));
+                paths.add(line(nodeToPose(pts.get(i)), nodeToPose(pts.get(i+1))).tangent());
             }
             drivetrain.follower.follow(path(paths.toArray(new Path[0])));
 

@@ -44,7 +44,7 @@ public abstract class AutoBase extends OpMode {
 
     protected RobotConfig.AllianceColor ALLIANCE = RobotConfig.AllianceColor.RED;
     protected RobotConfig.AutoSide AUTO_SIDE = RobotConfig.AutoSide.INSIDE;
-    private static final long SHOOT_CYCLE_MS = 4000;
+    private static final long SHOOT_CYCLE_MS = 2500;
 
     private final PoseFactory redFactory  = PoseFactory.degrees();
     private Configuration configuration = new Configuration(12, new Bounds(new Node2D(0,0), 141.5, 141.5));
@@ -69,18 +69,18 @@ public abstract class AutoBase extends OpMode {
     private Pose parkBottom;
 
     private void initPoses(PoseFactory factory) {
-        preParkFlowerPt           = factory.of(50.0192, 119.1816, 90);
-        getParkFlowerPt           = factory.of(50.0192, 125.8649, 90);
-        preGardenFlowerPt         = factory.of(24.8236, 50.8605, 180);
-        getGardenFlowerPt         = factory.of(17.6339, 50.6516, 180);
-        preGetGarden              = factory.of(8, 24, 265);
-        getGarden                 = factory.of(6, 15, 265);
-        shootGardenSideInside     = factory.of(56.8354, 28.2155, 90);
-        shootGardenSideOutside    = factory.of(40.08, 27.28, 60);
-        shootNotGardenSideInside  = factory.mirrorY(70.75).of(56.8354, 28.2155, 90);
-        shootNotGardenSideOutside = factory.mirrorY(70.75).of(40.08, 27.28, 60);
-        parkTop                   = factory.of(11.64, 119.98, 321.35);
-        parkBottom                = factory.of(11.116, 94.5488, 352.95);
+        preParkFlowerPt           = factory.of(49.103, 121.362, 90);
+        getParkFlowerPt           = factory.of(48.948, 127.110, 90);
+        preGardenFlowerPt         = factory.of(20.008, 45.826, 180);
+        getGardenFlowerPt         = factory.of(14.824, 46.072, 180);
+        preGetGarden              = factory.of(7.968, 17.162, 270);
+        getGarden                 = factory.of(7.241, 10.377, 270);
+        shootGardenSideInside     = factory.of(56.205, 28.816, 90);
+        shootGardenSideOutside    = factory.of(42.615, 29.102, 62.388);
+        shootNotGardenSideInside  = factory.mirrorY(70.75).of(56.205, 28.816, 90);
+        shootNotGardenSideOutside = factory.mirrorY(70.75).of(42.615, 29.102, 62.388);
+        parkTop                   = factory.of(14.431, 119.371, 321.968);
+        parkBottom                = factory.of(17.282, 92.257, 349.587);
     }
 
     private void initBass(RobotConfig.AllianceColor color, RobotConfig.AutoSide side) {
@@ -131,12 +131,12 @@ public abstract class AutoBase extends OpMode {
     protected Command toGardenSideShootOutside() { return driveTo(shootGardenSideOutside, 7); }
     protected Command toParkSideShootInside() { return driveTo(shootNotGardenSideInside, 6.5); }
     protected Command toParkSideShootOutside() { return driveTo(shootNotGardenSideOutside, 7); }
-    protected Command toParkFlower() { return driveTo(getParkFlowerPt, 1.5); }
-    protected Command toGardenFlower() { return driveTo(getGardenFlowerPt, 1.5); }
+    protected Command toParkFlower() { return driveTo(getParkFlowerPt, 2.5); }
+    protected Command toGardenFlower() { return driveTo(getGardenFlowerPt, 2.5); }
     protected Command toPreParkFlower() { return driveTo(preParkFlowerPt, 4); }
     protected Command toPreGardenFlower() { return driveTo(preGardenFlowerPt, 5); }
     protected Command toPreGarden() {return driveTo(preGetGarden, 4); }
-    protected Command toGarden() { return driveTo(getGarden, 2.5); }
+    protected Command toGarden() { return driveTo(getGarden, 5); }
     protected Command toParkBottom() { return driveTo(parkBottom, 13); }
     protected Command toParkTop() { return driveTo(parkTop, 13); }
 
@@ -174,9 +174,7 @@ public abstract class AutoBase extends OpMode {
                 .setEnd(endCondition -> {
                     intakeWanted = false;
                     triggerWanted = false;
-                    if (storage.getAmt() <= 0) {
-                        storage.setAmt(0);
-                    }
+                    storage.setAmt(0);
                 });
     }
 
@@ -237,13 +235,15 @@ public abstract class AutoBase extends OpMode {
                     triggerWanted = false;
                 })
                 .setExecute(() -> {
-                    intakeWanted = true;
-                    triggerWanted = true;
+                    boolean goodConfig = launcher.goodShooterConfig();
+                    intakeWanted = goodConfig;
+                    triggerWanted = goodConfig;
                 })
                 .setDone(() -> shootTimer.milliseconds() >= SHOOT_CYCLE_MS)
                 .setEnd(endCondition -> {
                     intakeWanted = false;
                     triggerWanted = false;
+                    storage.resetAmt();
                 });
     }
 
@@ -283,7 +283,7 @@ public abstract class AutoBase extends OpMode {
     @Override
     public void start() {
         schedule(autoRoutine());
-        gate.close();
+        gate.open();
     }
 
     @Override
@@ -299,13 +299,9 @@ public abstract class AutoBase extends OpMode {
         Scheduler.execute();
         boolean feeding = false;
         if (triggerWanted) {
-            gate.open();
-            if (gate.gateActuallyOpen()) {
-                feeding = trigger.fire(true, true);
-            }
+            feeding = trigger.fire(true, true);
         } else {
             trigger.stopFiring();
-            gate.close();
         }
         intake.updateIntake(feeding, intakeWanted, false);
         dataStorage.updatePoseStoragePose(pose);
