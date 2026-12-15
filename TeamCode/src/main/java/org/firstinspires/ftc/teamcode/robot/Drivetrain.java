@@ -52,12 +52,12 @@ public class Drivetrain {
     public void simpleDrive(double axial, double lateral, double yaw) {
         follower.manual(axial, -lateral, -yaw);
     }
-    private void cancelAutoDrive() {
+    private void endAutoDrive() {
         follower.stop();
         autoDriving = false;
     }
 
-    private void stop() {
+    public void stop() {
         drive(0, 0, 0);
     }
 

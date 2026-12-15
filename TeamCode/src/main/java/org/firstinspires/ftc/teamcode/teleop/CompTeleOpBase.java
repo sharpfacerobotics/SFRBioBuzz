@@ -134,8 +134,8 @@ public abstract class CompTeleOpBase extends OpMode {
 
     @Override
     public void stop() {
-        drivetrain.drive(0.0, 0.0, 0.0);
-        drivetrain.follower.update();
+        drivetrain.stop();
+        drivetrain.follower.stop();
         intake.setIntakePower(0.0);
         trigger.stopFiring();
         gate.close();
