@@ -45,9 +45,9 @@ public abstract class AutoBase extends OpMode {
     protected RobotConfig.AllianceColor ALLIANCE = RobotConfig.AllianceColor.RED;
     protected RobotConfig.AutoSide AUTO_SIDE = RobotConfig.AutoSide.INSIDE;
     private static final long SHOOT_CYCLE_MS = 2500;
-
+    private double effectiveRadius = 10.4160520652;
     private final PoseFactory redFactory  = PoseFactory.degrees();
-    private Configuration configuration = new Configuration(12, new Bounds(new Node2D(0,0), 141.5, 141.5));
+    private Configuration configuration = new Configuration(effectiveRadius, new Bounds(new Node2D(0,0), 141.5, 141.5));
     private List<Obstacle> obstacles = new ArrayList<>();
     private BassPlanner bassPlanner;
 
@@ -84,27 +84,33 @@ public abstract class AutoBase extends OpMode {
     }
 
     private void initBass(RobotConfig.AllianceColor color, RobotConfig.AutoSide side) {
-        obstacles.add(new Obstacle(new Node2D(46, 50), 2.6000000000000014, 41.400000000000006, 12));
-        obstacles.add(new Obstacle(new Node2D(93.9, 50), 2.5999999999999943, 41.400000000000006, 12));
-        obstacles.add(new Obstacle(new Node2D(43.4, 137.7), 6.700000000000003, 3.8000000000000114, 12));
-        obstacles.add(new Obstacle(new Node2D(137.7, 91.4), 3.8000000000000114, 6.699999999999989, 12));
-        obstacles.add(new Obstacle(new Node2D(91.15, 0), 6.6499999999999915, 3.8, 12));
-        obstacles.add(new Obstacle(new Node2D(0, 43.65), 3.8, 6.700000000000003, 12));
-        obstacles.add(new Obstacle(new Node2D(0, 0), 0, 141.5, 6));
-        obstacles.add(new Obstacle(new Node2D(0, 141.5), 141.5, 0.0, 6));
-        obstacles.add(new Obstacle(new Node2D(0, 0), 141.5, 0.0, 6));
-        obstacles.add(new Obstacle(new Node2D(141.5, 0.0), 0.0, 141.5, 6));
+        //hives
+        obstacles.add(new Obstacle(new Node2D(46, 50), 2.6000000000000014, 41.400000000000006, effectiveRadius + 0.5));
+        obstacles.add(new Obstacle(new Node2D(93.9, 50), 2.5999999999999943, 41.400000000000006, effectiveRadius + 0.5));
+
+        //flowers
+        obstacles.add(new Obstacle(new Node2D(43.4, 137.7), 6.700000000000003, 3.8000000000000114, effectiveRadius - 0.5));
+        obstacles.add(new Obstacle(new Node2D(137.7, 91.4), 3.8000000000000114, 6.699999999999989, effectiveRadius - 0.5));
+        obstacles.add(new Obstacle(new Node2D(91.15, 0), 6.6499999999999915, 3.8, effectiveRadius - 0.5));
+        obstacles.add(new Obstacle(new Node2D(0, 43.65), 3.8, 6.700000000000003, effectiveRadius - 0.5));
+
+        //walls
+        obstacles.add(new Obstacle(new Node2D(0, 0), 0, 141.5, effectiveRadius/2));
+        obstacles.add(new Obstacle(new Node2D(0, 141.5), 141.5, 0.0, effectiveRadius/2));
+        obstacles.add(new Obstacle(new Node2D(0, 0), 141.5, 0.0, effectiveRadius/2));
+        obstacles.add(new Obstacle(new Node2D(141.5, 0.0), 0.0, 141.5, effectiveRadius/2));
+
         if (color == RobotConfig.AllianceColor.BLUE) {
-            obstacles.add(new Obstacle(new Node2D(0, 0), 60, 144, 12));
+            obstacles.add(new Obstacle(new Node2D(0, 0), 60, 144, effectiveRadius));
         } else if (color == RobotConfig.AllianceColor.RED) {
-            obstacles.add(new Obstacle(new Node2D(80, 0), 60, 144, 12));
+            obstacles.add(new Obstacle(new Node2D(80, 0), 60, 144, effectiveRadius));
         }
         if (side == RobotConfig.AutoSide.INSIDE) {
-            obstacles.add(new Obstacle(new Node2D(0, 0), 35, 90, 12));
-            obstacles.add(new Obstacle(new Node2D(105.0003, 67.1217), 35, 90, 12));
+            obstacles.add(new Obstacle(new Node2D(0, 0), 35, 90, effectiveRadius));
+            obstacles.add(new Obstacle(new Node2D(105.0003, 67.1217), 35, 90, effectiveRadius));
         } else if (side == RobotConfig.AutoSide.OUTSIDE) {
-            obstacles.add(new Obstacle(new Node2D(51.5115, 0), 15, 90, 12));
-            obstacles.add(new Obstacle(new Node2D(87.8157, 46.4778), 15, 90, 12));
+            obstacles.add(new Obstacle(new Node2D(51.5115, 0), 15, 90, effectiveRadius));
+            obstacles.add(new Obstacle(new Node2D(87.8157, 46.4778), 15, 90, effectiveRadius));
         }
         configuration.updateObstacles(obstacles);
         bassPlanner = new BassPlanner(configuration);
@@ -317,9 +323,10 @@ public abstract class AutoBase extends OpMode {
 
     @Override
     public void stop() {
-        drivetrain.follower.stop();
+        drivetrain.stop();
         dataStorage.updatePoseStoragePose(drivetrain.follower.pose());
         dataStorage.updateStorageCount(storage.getAmt());
+        drivetrain.follower.stop();
         intake.setIntakePower(0.0);
         trigger.stopFiring();
         gate.close();
