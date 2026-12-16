@@ -1,98 +1,134 @@
-
 package org.firstinspires.ftc.teamcode.tests;
 
-import static org.firstinspires.ftc.teamcode.tests.RobotTestTeleOp.applyDeadband;
-
-import com.bylazar.configurables.PanelsConfigurables;
-import com.bylazar.telemetry.PanelsTelemetry;
-import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.robot.Drivetrain;
+import org.firstinspires.ftc.teamcode.robot.Gate;
+import org.firstinspires.ftc.teamcode.robot.Intake;
+import org.firstinspires.ftc.teamcode.robot.Lights;
+import org.firstinspires.ftc.teamcode.robot.PollenLauncher;
+import org.firstinspires.ftc.teamcode.robot.DataStorage;
 import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
+import org.firstinspires.ftc.teamcode.robot.Storage;
+import org.firstinspires.ftc.teamcode.robot.Trigger;
 import org.firstinspires.ftc.teamcode.robot.Turret;
 
+import bass.BassPlanner;
+import bass.config.Configuration;
+import bass.geometry.Node2D;
+import bass.mapping.Bounds;
 @TeleOp(name = "TurretTesting", group = "Tests")
 public class TurretTesting extends OpMode {
-    public static double targetHeadingDegrees = 0.0;
+    private final RobotConfig.AllianceColor allianceColor = RobotConfig.AllianceColor.RED;
+    public static final double TURRET_DEADZONE_IN = 16;
 
     private final RobotHardware robot = new RobotHardware();
-    private Turret turret;
+    private final ElapsedTime runtime = new ElapsedTime();
+    private final PoseFactory poseFactory = PoseFactory.degrees();
     private Drivetrain drivetrain;
-    private ShooterConfig shooterConfig = new ShooterConfig();
-    private TelemetryManager panelsTelemetry;
-    private PoseFactory p = PoseFactory.degrees();
-    private final Pose startPose = p.of(132.75, 133, 0);
+    private Turret turret;
+    private ShooterConfig shooterConfig;
+    private boolean lastTurretModeButton;
+    private boolean lastManualTurretSetPowerWasZero = false;
+    private boolean manualTurret = false;
+    private double manualHoldTarget;
+    private final Pose startPose = poseFactory.of(132.75, 133, 0);
 
     @Override
     public void init() {
-        robot.initTurret(hardwareMap);
-        turret = new Turret(robot.turretServo, robot.turretServo2, robot.turretEncoder, robot.turretHallEffect);
+        robot.init(hardwareMap);
         drivetrain = new Drivetrain(hardwareMap);
+        turret = new Turret(robot.turretServo, robot.turretServo2, robot.turretEncoder, robot.turretHallEffect);
+        shooterConfig = new ShooterConfig();
+        drivetrain.follower.setPose(startPose);
+        drivetrain.follower.update();
 
-
-        panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
-        PanelsConfigurables.INSTANCE.refreshClass(TurretTesting.class);
-        PanelsConfigurables.INSTANCE.refreshClass(Turret.class);
+        telemetry.addLine("Initialized");
+        telemetry.update();
     }
 
     @Override
     public void start() {
         turret.restartTimer();
-        drivetrain.follower.setPose(startPose);
+        runtime.reset();
     }
 
     @Override
     public void loop() {
-        // Stationary test with the robot's forward direction treated as zero.
-
-        double axial = applyDeadband(-gamepad1.left_stick_y);
-        double lateral = applyDeadband(gamepad1.left_stick_x);
-        double yaw = applyDeadband(-gamepad1.right_stick_x);
-
-        //drivetrain.drive(axial, lateral, yaw);
-
         drivetrain.follower.update();
-
+        updateGamepadReads();
         shooterConfig.calculateShootingConfig(drivetrain.follower.pose(), drivetrain.getRobotTranslationalVelocity(),
-                drivetrain.getRobotHeading(), drivetrain.getRobotAngularVelocity(), RobotConfig.AllianceColor.RED);
-        double[] toHive = Drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), RobotConfig.AllianceColor.RED);
-        double dist = Math.hypot(toHive[0], toHive[1]);
-        if (dist > 10) {
-            turret.updateTurret();
-        }
+                drivetrain.getRobotHeading(), drivetrain.getRobotAngularVelocity(), allianceColor);
+        telemetry.addData("Servo Power", robot.turretServo.getPower());
+        telemetry.addData("TURRET STATE", turret.getTurretState());
+        telemetry.addData("Active Target State", turret.getActiveTargetTicks());
+        telemetry.addData("At Target", turret.goodTurretConfig());
 
-        double targetTicks = turret.getActiveTargetTicks();
-        double currentTicks = turret.getCurrPos();
-
-        telemetry.addData("Target Heading (deg)", targetHeadingDegrees);
-        telemetry.addData("Target Position (ticks)", targetTicks);
-        telemetry.addData("Current Position (ticks)", currentTicks);
-        panelsTelemetry.addData("Error (ticks)", targetTicks - currentTicks);
-        panelsTelemetry.addData("Servo Power", robot.turretServo.getPower());
-        panelsTelemetry.addData("TURRET STATE", turret.getTurretState());
-        panelsTelemetry.addData("Active Target State", turret.getActiveTargetTicks());
-        panelsTelemetry.addData("At Target", turret.goodTurretConfig());
-        panelsTelemetry.addData("kP", Turret.kP);
-        panelsTelemetry.addData("kD", Turret.kD);
-        panelsTelemetry.addData("kF", Turret.kF);
-        telemetry.addData("x", drivetrain.follower.pose().x());
-        telemetry.addData("y", drivetrain.follower.pose().y());
-
-        telemetry.addData("targetDist0", toHive[0]);
-        telemetry.addData("targetDist1", toHive[1]);
-
-        panelsTelemetry.update(telemetry);
+        telemetry.update();
     }
 
     @Override
     public void stop() {
-        turret.stopTurret();
+        drivetrain.stop();
+        drivetrain.follower.stop();
+    }
+
+    public static double applyDeadband(double value) {
+        return Math.abs(value) < RobotConfig.STICK_DEADBAND ? 0.0 : value;
+    }
+    public static double squareWithSign(double val) {
+        return Math.signum(val) * val * val;
+    }
+
+    private void updateGamepadReads() {
+        //GAMEPAD1 CONTROLS
+        double axial = squareWithSign(applyDeadband(-gamepad1.left_stick_y));
+        double lateral = squareWithSign(applyDeadband(gamepad1.left_stick_x));
+        double yaw = squareWithSign(applyDeadband(gamepad1.right_stick_x));
+
+
+        //GAMEPAD 2 CONTROLS
+        boolean turretModeButton = gamepad2.back;
+        double ifManualTurretControlVal = Math.abs(gamepad2.left_stick_x) > 0.1 ? -squareWithSign(gamepad2.left_stick_x) : 0.0;
+
+        drivetrain.drive(axial, lateral, yaw);
+
+        double[] toHive = Drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), allianceColor);
+        double dist = Math.hypot(toHive[0], toHive[1]);
+        if (manualTurret) {
+            if (ifManualTurretControlVal == 0 && !lastManualTurretSetPowerWasZero) {
+                manualHoldTarget = turret.getCurrPos();
+            }
+            turret.manualSetPowerSafe(ifManualTurretControlVal, manualHoldTarget);
+
+            turret.updateTurretVals();
+        } else if (dist > TURRET_DEADZONE_IN) {
+            turret.updateTurret();
+        } else if (dist <= TURRET_DEADZONE_IN) {
+            turret.updateTurretVals();
+            turret.stopTurret();
+        }
+
+
+        boolean turretModePressed = turretModeButton && !lastTurretModeButton;
+        lastManualTurretSetPowerWasZero = ifManualTurretControlVal == 0;
+        if (turretModePressed) {
+            manualTurret = !manualTurret;
+            if (manualTurret) {
+                manualHoldTarget = turret.getCurrPos();
+                turret.setManualTurret();
+            } else {
+                turret.setAutoTurret();
+            }
+        }
+
+        lastTurretModeButton = turretModeButton;
     }
 }
+

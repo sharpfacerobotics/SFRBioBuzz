@@ -40,7 +40,7 @@ public class TurretWDriveTuning extends OpMode {
 
         shooterConfig = new ShooterConfig();
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
-        PanelsConfigurables.INSTANCE.refreshClass(TurretPDFTuning.class);
+        PanelsConfigurables.INSTANCE.refreshClass(TurretPDFSTuning.class);
         PanelsConfigurables.INSTANCE.refreshClass(Turret.class);
     }
 

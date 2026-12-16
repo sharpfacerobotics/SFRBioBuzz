@@ -82,14 +82,15 @@ public class Drivetrain {
         Pose currentPose = follower.pose();
         double currHeading = Math.toDegrees(currentPose.heading());
         Pose newPose = p.of(8,8,90);
+        //TODO: remeasure these points :((((
         if (currentPose.x() < 48 && currentPose.y() < 48) {
-            newPose = p.of(8.5,8,90);
+            newPose = p.of(7.90625,6.78125,90);
         } else if (currentPose.x() < 48 && currentPose.y() > 93) {
-            newPose = p.of(8.5,133,90);
+            newPose = p.of(7.90625,134.71875,90);
         } else if (currentPose.x() > 93 && currentPose.y() < 48) {
-            newPose = p.of(133,8.5,90);
+            newPose = p.of(133.59375,6.78125,90);
         } else if (currentPose.x() > 93 && currentPose.y() > 93) {
-            newPose = p.of(133,133.5,90);
+            newPose = p.of(133.59375,134.71875,90);
         } else {
             return;
         }
@@ -144,9 +145,9 @@ public class Drivetrain {
     }
     public static RobotConfig.TipState getReversedPedroNaiveTipState(RobotConfig.AllianceColor allianceColor) {
         if (allianceColor == RobotConfig.AllianceColor.RED) {
-            return (follower.pose().y() >= 70.75 ? RobotConfig.TipState.GARDEN : RobotConfig.TipState.PARK);
+            return (follower.pose().y() >= 70.75 ? RobotConfig.TipState.GARDEN_IDK : RobotConfig.TipState.PARK_IDK);
         } else {
-            return (follower.pose().y() < 70.75 ? RobotConfig.TipState.GARDEN : RobotConfig.TipState.PARK);
+            return (follower.pose().y() < 70.75 ? RobotConfig.TipState.GARDEN_IDK : RobotConfig.TipState.PARK_IDK);
         }
     }
     public double getRobotHeading(){return Math.toDegrees(follower.pose().heading());}

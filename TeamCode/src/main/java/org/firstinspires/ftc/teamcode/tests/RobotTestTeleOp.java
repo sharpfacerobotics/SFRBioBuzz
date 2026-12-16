@@ -25,14 +25,14 @@ import bass.geometry.Node2D;
 import bass.mapping.Bounds;
 @TeleOp(name = "RobotTestTeleOp", group = "Tests")
 public class RobotTestTeleOp extends OpMode {
-    private static final String POLLEN = "POLLEN";
     private final RobotConfig.AllianceColor allianceColor = RobotConfig.AllianceColor.RED;
     public static final double TURRET_DEADZONE_IN = 16;
 
     private final RobotHardware robot = new RobotHardware();
     private final ElapsedTime runtime = new ElapsedTime();
     private final PoseFactory poseFactory = PoseFactory.degrees();
-    private final Pose startPose = poseFactory.of(54.873, 6.108, 90);
+    private final Pose redStart = poseFactory.of(41, 100, 270);
+    private final Pose blueStart = poseFactory.of(82.4493, 136, 270);
     private final Pose parkPtRed = poseFactory.of(10.3886, 97.2314, 0);
     private final Pose parkPtBlue = poseFactory.of(129.4924, 48.4383, 0);
     private Pose parkPt;
@@ -49,10 +49,11 @@ public class RobotTestTeleOp extends OpMode {
     private Lights lights;
     private Storage storage;
     private final DataStorage dataStorage = new DataStorage();
-    public static String selectedElement = POLLEN;
     private boolean lastTurretModeButton;
-    private boolean triggerWasPressed = false;
+    private boolean lastManualTurretSetPowerWasZero = false;
     private boolean manualTurret = false;
+    private double manualHoldTarget;
+    private final Pose startPose = poseFactory.of(132.75, 133, 0);
 
     @Override
     public void init() {
@@ -63,11 +64,11 @@ public class RobotTestTeleOp extends OpMode {
         gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
         lights = new Lights(robot.light);
         storage = new Storage(robot, lights);
-        gate.close();
         launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor);
         turret = new Turret(robot.turretServo, robot.turretServo2, robot.turretEncoder, robot.turretHallEffect);
         shooterConfig = new ShooterConfig();
-        drivetrain.follower.setPose(startPose);
+        drivetrain.follower.setPose(
+                dataStorage.hasPose() ? dataStorage.getPoseStoragePose() : startPose);
         drivetrain.follower.update();
 
         if (allianceColor == RobotConfig.AllianceColor.RED) {
@@ -90,37 +91,18 @@ public class RobotTestTeleOp extends OpMode {
     @Override
     public void loop() {
         drivetrain.follower.update();
-        gate.updateGate();
         shooterConfig.calculateShootingConfig(drivetrain.follower.pose(), drivetrain.getRobotTranslationalVelocity(),
                 drivetrain.getRobotHeading(), drivetrain.getRobotAngularVelocity(), allianceColor);
         double targetVelocity = Math.hypot(ShooterConfig.pollenElementVelocity[0], ShooterConfig.pollenElementVelocity[1]);
-        if (gamepad2.left_trigger > 0.1) {
-            targetVelocity = 1390;
-            launcher.setLauncher(targetVelocity, ShooterConfig.pollenElementVelocity[2]);
-        } else {
-            launcher.setLauncher();
-        }
-        double[] toHive = Drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), allianceColor);
-        double dist = Math.hypot(toHive[0], toHive[1]);
-        if (manualTurret) {
-            turret.updateTurretVals();
-            turret.manualSetPowerSafe(squareWithSign(gamepad2.left_stick_x));
-        } else if (dist > TURRET_DEADZONE_IN) {
-            turret.updateTurret();
-        } else if (dist <= TURRET_DEADZONE_IN) {
-            turret.updateTurretVals();
-            turret.stopTurret();
-        }
-
         updateGamepadReads();
 
-        storage.readBeamBreaks();
 
+
+        storage.readBeamBreaks();
 
         telemetry.addData("Run time", runtime.toString());
         //telemetry.addData("Turret pos", robot.turretServo.getPosition());
         telemetry.addData("Turret mode", manualTurret ? "MANUAL" : "AUTO");
-        telemetry.addData("Selected element", selectedElement);
         telemetry.addData("Flywheel target / actual", "%.1f / %.1f ticks/s",
                 targetVelocity, launcher.getCurrVelocity());
         telemetry.update();
@@ -132,8 +114,8 @@ public class RobotTestTeleOp extends OpMode {
         drivetrain.follower.stop();
         intake.setIntakePower(0.0);
         trigger.stopFiring();
-        gate.close();
         intake.retractRamp();
+        launcher.stopShooter();
     }
 
     public static double applyDeadband(double value) {
@@ -144,14 +126,30 @@ public class RobotTestTeleOp extends OpMode {
     }
 
     private void updateGamepadReads() {
-        double axial = applyDeadband(-gamepad1.left_stick_y);
-        double lateral = applyDeadband(gamepad1.left_stick_x);
-        double yaw = applyDeadband(gamepad1.right_stick_x);
+        //GAMEPAD1 CONTROLS
+        double axial = squareWithSign(applyDeadband(-gamepad1.left_stick_y));
+        double lateral = squareWithSign(applyDeadband(gamepad1.left_stick_x));
+        double yaw = squareWithSign(applyDeadband(gamepad1.right_stick_x));
+        boolean autoParkWasPressed = gamepad1.yWasPressed();
+        boolean outtake = gamepad1.x;
+        boolean intakeWanted = gamepad1.right_trigger > 0.1;
+        boolean flowerButtonWasPressed = gamepad1.aWasPressed();
+        boolean manualRelocalizeWasPressed = gamepad1.bWasPressed();
+
+
+        //GAMEPAD 2 CONTROLS
+        boolean overrideFlywheelRPM = gamepad2.left_trigger > 0.1;
+        boolean fireRequestedFullSafety = gamepad2.right_trigger > 0.1;
+        boolean fireWithLauncherSafety = gamepad2.b;
+        boolean fireNoSafety = gamepad2.y;
+        boolean triggerReverse = gamepad2.x;
+        boolean turretModeButton = gamepad2.back;
+        double ifManualTurretControlVal = -squareWithSign(gamepad2.left_stick_x);
 
         drivetrain.drive(axial, lateral, yaw);
 
-        boolean fireRequested = gamepad2.b;
-        if (gamepad1.yWasPressed() && drivetrain.follower.pose() != parkPt) {
+
+        if (autoParkWasPressed && drivetrain.follower.pose() != parkPt) {
             drivetrain.followPath(drivetrain.bassToPath(drivetrain.follower.pose(), parkPt, planner));
 
         } else {
@@ -161,45 +159,61 @@ public class RobotTestTeleOp extends OpMode {
                 drivetrain.drive(axial, lateral, yaw);
             }
         }
-        if (fireRequested || gamepad2.y) {
-            if (!gate.commandedOpen()) {
-                gate.open();
-            }
+        if (overrideFlywheelRPM) {
+            launcher.setLauncher(1310, ShooterConfig.pollenElementVelocity[2]);
         } else {
-            if (gate.commandedOpen()) {
-                gate.close();
+            launcher.setLauncher();
+        }
+        double[] toHive = Drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), allianceColor);
+        double dist = Math.hypot(toHive[0], toHive[1]);
+        if (manualTurret) {
+            if (ifManualTurretControlVal == 0 && !lastManualTurretSetPowerWasZero) {
+                manualHoldTarget = turret.getCurrPos();
             }
+            turret.manualSetPowerSafe(ifManualTurretControlVal, manualHoldTarget);
+
+            turret.updateTurretVals();
+        } else if (dist > TURRET_DEADZONE_IN) {
+            turret.updateTurret();
+        } else if (dist <= TURRET_DEADZONE_IN) {
+            turret.updateTurretVals();
+            turret.stopTurret();
         }
 
         boolean feeding = false;
-        boolean gateOpen = gate.gateActuallyOpen();
-        if (gateOpen && fireRequested) {
+        if (fireRequestedFullSafety) {
             feeding = trigger.fire(launcher.goodShooterConfig(), turret.goodTurretConfig());
-        } else if (gateOpen && gamepad2.y) {
+        } else if (fireWithLauncherSafety) {
+            feeding = trigger.fire(launcher.goodShooterConfig(), true);
+        }
+        else if (fireNoSafety) {
             feeding = trigger.fire(true, true);
         } else {
             trigger.stopFiring();
         }
-        if (gamepad2.x || gamepad1.x) {
+        if (triggerReverse || outtake) {
             trigger.reverse();
         }
-        intake.updateIntake(feeding, gamepad1.a || fireRequested, gamepad1.x);
+        intake.updateFlowerIntake(flowerButtonWasPressed);
+        intake.updateIntake(feeding, intakeWanted || fireRequestedFullSafety || fireNoSafety, outtake);
 
-        boolean turretModePressed = gamepad2.back && !lastTurretModeButton;
+        boolean turretModePressed = turretModeButton && !lastTurretModeButton;
+        lastManualTurretSetPowerWasZero = ifManualTurretControlVal == 0;
         if (turretModePressed) {
             manualTurret = !manualTurret;
             if (manualTurret) {
+                manualHoldTarget = turret.getCurrPos();
                 turret.setManualTurret();
             } else {
                 turret.setAutoTurret();
             }
         }
-        if (gamepad1.bWasPressed()) {
+        if (manualRelocalizeWasPressed) {
             drivetrain.manualRelocalize();
         }
 
 
-        lastTurretModeButton = gamepad2.back;
+        lastTurretModeButton = turretModeButton;
         telemetry.addData("Drive axial / lateral / yaw", "%.2f / %.2f / %.2f",
                 axial, lateral, yaw);
     }

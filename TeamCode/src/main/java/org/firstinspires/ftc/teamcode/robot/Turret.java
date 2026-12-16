@@ -13,16 +13,16 @@ public class Turret {
     private final TouchSensor hallEffectSensor;
 
 
-    public static double kP = 0.00007;
+    public static double kP = 0.000045;
     public static double unwindKP = 0.0001;
-    public static double kD = 0.000005;
+    public static double kD = 0.000006;
     public static double kF = 0.1135;
-    public static double kS = 0.07; //static power to overcome friction
+    public static double kS = 0.08; //static power to overcome friction
     private double lastPos = 0.0;
     private double power = 0.0;
 
-    private double localizePow = 0.15;
-    private double localizeDx = 10;
+    private double localizePow = 0.12;
+    private double localizeDx = 50;
     private double zeroOffset = 0;
     private double startTicks;
 
@@ -88,16 +88,15 @@ public class Turret {
         lastPos = currPos;
         hallEffectWasPressed = hallEffectSensor.isPressed();
     }
-    public void updateTurretWOffset() {
+    public void updateTurretNoReloc() {
         double deltaTime = timer.seconds();
         goalHeading = Math.toDegrees(Math.atan2(ShooterConfig.pollenElementVelocity[1], ShooterConfig.pollenElementVelocity[0]));
         rawPos = getEncoderTicks();
         currPos = rawPos - zeroOffset;
         timer.reset();
-
         switch (turretState) {
             case LOCALIZING:
-                localizeTurretOffset();
+                localizeTurret();
                 break;
             case AIMING:
                 aim(deltaTime);
@@ -250,16 +249,15 @@ public class Turret {
         double tickError = targetTick - currPos;
         double Pterm = kP * tickError;
         double Dterm = 0;
-        double Fterm = -kF * ShooterConfig.currentRobotAngularVel;
         double Sterm = kS * Math.signum(tickError);
         if (deltaTime > 0) {
             Dterm = -kD * (currPos - lastPos) / deltaTime;
         }
 
         if (Math.abs(tickError) < RobotConfig.TURRET_TICK_TOLERANCE) {
-            power = Range.clip(Fterm + Dterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
+            power = 0.0;
         } else {
-            power = Range.clip(Pterm + Dterm + Fterm + Sterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
+            power = Range.clip(Pterm + Dterm + Sterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
         }
         timer.reset();
         setSafePower(power);
@@ -370,10 +368,20 @@ public class Turret {
         turretState = TurretState.MANUAL;
     }
     public void setAutoTurret() {
+        continuousTargetHeading =
+                currPos / RobotConfig.TURRET_TICKS_PER_REV * 360.0;
+
+        lastPos = currPos;
+        timer.reset();
+
         turretState = TurretState.AIMING;
     }
-    public void manualSetPowerSafe(double power) {
-        setSafePower(power);
+    public void manualSetPowerSafe(double power, double targetPos) {
+        if (power == 0) {
+            holdPos(targetPos);
+        } else {
+            setSafePower(power);
+        }
     }
 
     // if the tick is within the allowed range

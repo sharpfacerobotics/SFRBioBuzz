@@ -91,7 +91,7 @@ public class StorageTuner extends OpMode {
             timerlist.add(timer.seconds());
             timer.reset();
         }
-        launcher.setLauncher(1500);
+        //launcher.setLauncher(1500);
         storage.readBeamBreaks();
         storage.setIntakePassthroughTime(intakePassthroughTime);
         storage.setExitPassthroughTime(exitPassthroughTime);

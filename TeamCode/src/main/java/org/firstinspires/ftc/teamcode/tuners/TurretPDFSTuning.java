@@ -18,7 +18,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit
 import org.firstinspires.ftc.teamcode.robot.Turret;
 @Configurable
 @TeleOp(name = "TurretPDFTuning", group = "Tuners")
-public class TurretPDFTuning extends OpMode {
+public class TurretPDFSTuning extends OpMode {
     public static double targetHeadingDegrees = 0.0;
 
     private final RobotHardware robot = new RobotHardware();
@@ -35,7 +35,7 @@ public class TurretPDFTuning extends OpMode {
         robot.pinpoint.resetPosAndIMU();
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
-        PanelsConfigurables.INSTANCE.refreshClass(TurretPDFTuning.class);
+        PanelsConfigurables.INSTANCE.refreshClass(TurretPDFSTuning.class);
         PanelsConfigurables.INSTANCE.refreshClass(Turret.class);
     }
 
@@ -71,16 +71,14 @@ public class TurretPDFTuning extends OpMode {
         double currentTicks = turret.getCurrPos();
 
         panelsTelemetry.addData("Target Heading (deg)", targetHeadingDegrees);
-        panelsTelemetry.addData("Target Position (ticks)", targetTicks);
         panelsTelemetry.addData("Current Position (ticks)", currentTicks);
         panelsTelemetry.addData("Error (ticks)", targetTicks - currentTicks);
         panelsTelemetry.addData("Servo Power", robot.turretServo.getPower());
-        panelsTelemetry.addData("TURRET STATE", turret.getTurretState());
-        panelsTelemetry.addData("Active Target State", turret.getActiveTargetTicks());
         panelsTelemetry.addData("At Target", turret.goodTurretConfig());
         panelsTelemetry.addData("kP", Turret.kP);
         panelsTelemetry.addData("kD", Turret.kD);
         panelsTelemetry.addData("kF", Turret.kF);
+        panelsTelemetry.addData("kS", Turret.kS);
         panelsTelemetry.update(telemetry);
     }
 

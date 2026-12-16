@@ -25,7 +25,7 @@ public class TurretLimitsTuner extends OpMode {
         turret = new Turret(robot.turretServo, robot.turretServo2, robot.turretEncoder, robot.turretHallEffect);
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
-        PanelsConfigurables.INSTANCE.refreshClass(TurretPDFTuning.class);
+        PanelsConfigurables.INSTANCE.refreshClass(TurretPDFSTuning.class);
         PanelsConfigurables.INSTANCE.refreshClass(Turret.class);
     }
 

@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.robot.RobotConfig;
 public class ServoTest extends OpMode {
     private Servo servo1;
     public static String name = RobotConfig.FLOWER_RAMP_SERVO_RIGHT;
-    public static double pos = RobotConfig.POLLEN_GATE_CLOSED_POS;
+    public static double pos = 0.235;
     @Override
     public void init() {
         servo1 = hardwareMap.get(Servo.class, name);

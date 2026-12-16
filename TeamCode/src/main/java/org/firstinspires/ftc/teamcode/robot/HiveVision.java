@@ -18,12 +18,12 @@ public class HiveVision {
 
     public HiveVision(RobotHardware robot) {
         this.robot = robot;
+        robot.limelight.pipelineSwitch(0);
 
     }
 
     private void getAllResults() {
-        robot.limelight.pipelineSwitch(0);
-
+        
         LLResult result = robot.limelight.getLatestResult();
 
         if (result != null && result.isValid()) {
@@ -86,12 +86,13 @@ public class HiveVision {
 
 
     private void updateHiveTipState(RobotConfig.AllianceColor allianceColor) {
-        robot.limelight.pipelineSwitch(0);
         LLResult result = robot.limelight.getLatestResult();
         if (result == null || !result.isValid()) {
             tipState = Drivetrain.getReversedPedroNaiveTipState(allianceColor);
             return;
         }
+        double parkSideSizes = 0.0;
+        double gardenSideSizes = 0.0;
 
         List<LLResultTypes.FiducialResult> fiducials = result.getFiducialResults();
 
@@ -101,21 +102,25 @@ public class HiveVision {
 
             if (allianceColor == RobotConfig.AllianceColor.RED) {
                 if (tagId == 30 || tagId == 31 || tagId == 32 || tagId == 33) {
-                    tipState = RobotConfig.TipState.PARK;
-                    return;
+                    parkSideSizes += fiducial.getTargetArea();
                 } else if (tagId == 34 || tagId == 35 || tagId == 36 || tagId == 37) {
-                    tipState = RobotConfig.TipState.GARDEN;
-                    return;
+                    gardenSideSizes += fiducial.getTargetArea();
                 }
             } else if (allianceColor == RobotConfig.AllianceColor.BLUE) {
                 if (tagId == 42 || tagId == 43 || tagId == 44 || tagId == 45) {
-                    tipState = RobotConfig.TipState.PARK;
-                    return;
+                    gardenSideSizes += fiducial.getTargetArea();
                 } else if (tagId == 38 || tagId == 39 || tagId == 40 || tagId == 41) {
-                    tipState = RobotConfig.TipState.GARDEN;
-                    return;
+                    parkSideSizes += fiducial.getTargetArea();
                 }
             }
+        }
+
+        if (parkSideSizes > gardenSideSizes) {
+            tipState = RobotConfig.TipState.PARK;
+            return;
+        } else if (parkSideSizes < gardenSideSizes) {
+            tipState = RobotConfig.TipState.GARDEN;
+            return;
         }
 
         tipState = Drivetrain.getReversedPedroNaiveTipState(allianceColor);

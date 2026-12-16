@@ -4,6 +4,7 @@ import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.lazy;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import com.pedropathing.ivy.groups.Groups;
 
@@ -44,7 +45,9 @@ public abstract class AutoBase extends OpMode {
 
     protected RobotConfig.AllianceColor ALLIANCE = RobotConfig.AllianceColor.RED;
     protected RobotConfig.AutoSide AUTO_SIDE = RobotConfig.AutoSide.INSIDE;
-    private static final long SHOOT_CYCLE_MS = 2500;
+    private static final long SHOOT_CYCLE_MS = 1700;
+    private static final double RETRY_FLOWER_TIME = 4.2;
+    private static final double RETRY_GARDEN_TIME = 4.2;
     private double effectiveRadius = 10.4160520652;
     private final PoseFactory redFactory  = PoseFactory.degrees();
     private Configuration configuration = new Configuration(effectiveRadius, new Bounds(new Node2D(0,0), 141.5, 141.5));
@@ -69,12 +72,14 @@ public abstract class AutoBase extends OpMode {
     private Pose parkBottom;
 
     private void initPoses(PoseFactory factory) {
-        preParkFlowerPt           = factory.of(49.103, 121.362, 90);
-        getParkFlowerPt           = factory.of(48.948, 127.110, 90);
-        preGardenFlowerPt         = factory.of(20.008, 45.826, 180);
-        getGardenFlowerPt         = factory.of(14.824, 46.072, 180);
-        preGetGarden              = factory.of(7.968, 17.162, 270);
-        getGarden                 = factory.of(7.241, 10.377, 270);
+        preParkFlowerPt           = factory.of(36.818, 121.808, 90);
+        getParkFlowerPt           = factory.of(36.140, 128.395, 90);
+
+        preGardenFlowerPt         = factory.of(21.816, 46.369, 180);
+        getGardenFlowerPt         = factory.of(15.921, 46.040, 180);
+        preGetGarden              = factory.of(7.011, 21.3811, 270);
+        getGarden                 = factory.of(7.492, 13.908, 270);
+
         shootGardenSideInside     = factory.of(56.205, 28.816, 90);
         shootGardenSideOutside    = factory.of(42.615, 29.102, 62.388);
         shootNotGardenSideInside  = factory.mirrorY(70.75).of(56.205, 28.816, 90);
@@ -137,8 +142,8 @@ public abstract class AutoBase extends OpMode {
     protected Command toGardenSideShootOutside() { return driveTo(shootGardenSideOutside, 7); }
     protected Command toParkSideShootInside() { return driveTo(shootNotGardenSideInside, 6.5); }
     protected Command toParkSideShootOutside() { return driveTo(shootNotGardenSideOutside, 7); }
-    protected Command toParkFlower() { return driveTo(getParkFlowerPt, 2.5); }
-    protected Command toGardenFlower() { return driveTo(getGardenFlowerPt, 2.5); }
+    protected Command toParkFlower() { return driveTo(getParkFlowerPt, 3); }
+    protected Command toGardenFlower() { return driveTo(getGardenFlowerPt, 3); }
     protected Command toPreParkFlower() { return driveTo(preParkFlowerPt, 4); }
     protected Command toPreGardenFlower() { return driveTo(preGardenFlowerPt, 5); }
     protected Command toPreGarden() {return driveTo(preGetGarden, 4); }
@@ -191,6 +196,7 @@ public abstract class AutoBase extends OpMode {
 
         return Command.build()
                 .setStart(() -> {
+                    checkTimes.set(0);
                     visionTimer.reset();
                     waitingTimer.reset();
                     result = hiveVision.getHiveTipState(ALLIANCE);
@@ -212,9 +218,9 @@ public abstract class AutoBase extends OpMode {
 
     protected Command toShootInsideOrWait() {
         if (result != null) {
-            if (result == RobotConfig.TipState.PARK) {
+            if (result == RobotConfig.TipState.PARK || result == RobotConfig.TipState.PARK_IDK) {
                 return toParkSideShootInside();
-            } else if (result == RobotConfig.TipState.GARDEN) {
+            } else if (result == RobotConfig.TipState.GARDEN || result == RobotConfig.TipState.GARDEN_IDK) {
                 return toGardenSideShootInside();
             }
         }
@@ -223,9 +229,9 @@ public abstract class AutoBase extends OpMode {
 
     protected Command toShootOutsideOrWait() {
         if (result != null) {
-            if (result == RobotConfig.TipState.PARK) {
+            if (result == RobotConfig.TipState.PARK || result == RobotConfig.TipState.PARK_IDK) {
                 return toParkSideShootOutside();
-            } else if (result == RobotConfig.TipState.GARDEN) {
+            } else if (result == RobotConfig.TipState.GARDEN || result == RobotConfig.TipState.GARDEN_IDK) {
                 return toGardenSideShootOutside();
             }
         }
@@ -295,7 +301,6 @@ public abstract class AutoBase extends OpMode {
     @Override
     public void loop() {
         drivetrain.follower.update();
-        gate.updateGate();
         Pose pose = drivetrain.follower.pose();
         shooterConfig.calculateShootingConfig(pose, drivetrain.getRobotTranslationalVelocity(), drivetrain.getRobotHeading(),
                 drivetrain.getRobotAngularVelocity(), ALLIANCE);
@@ -323,15 +328,13 @@ public abstract class AutoBase extends OpMode {
 
     @Override
     public void stop() {
-        drivetrain.stop();
         dataStorage.updatePoseStoragePose(drivetrain.follower.pose());
+        drivetrain.stop();
         dataStorage.updateStorageCount(storage.getAmt());
-        drivetrain.follower.stop();
         intake.setIntakePower(0.0);
         trigger.stopFiring();
-        gate.close();
         intake.retractRamp();
-        robot.launchMotorPollen.setPower(0);
+        launcher.stopShooter();
     }
 
     public Command end() {
@@ -339,29 +342,40 @@ public abstract class AutoBase extends OpMode {
     }
     public Command getParkFlower() {
         return sequential(
-                toPreParkFlower(),
-                run(() -> intake.lowerRamp()),
-                toParkFlower(),
                 run(() -> intakeWanted = true),
+                parallel(
+                    toPreParkFlower(),
+                    run(() -> intake.lowerRamp())
+                ),
+                toParkFlower(),
                 waitMs(1000),
                 toPreParkFlower(),
                 toParkFlower(),
                 waitMs(1000),
-                toPreParkFlower(),
-                run(() -> intake.retractRamp()),
+                parallel(
+                    toPreParkFlower(),
+                    run(() -> intake.retractRamp())
+                ),
                 run(() -> intakeWanted = false)
         );
     }
 
     public Command getGarden() {
         return sequential(
-                toPreGarden(),
                 run(() -> intakeWanted = true),
+                parallel(
+                        toPreGarden(),
+                        run(() -> intake.lowerRamp())
+                ),
                 toGarden(),
                 waitMs(500),
                 toPreGarden(),
                 toGarden(),
                 waitMs(500),
+                parallel(
+                        toPreGarden(),
+                        run(() -> intake.retractRamp())
+                ),
                 run(() -> intakeWanted = false)
         );
     }
@@ -370,16 +384,24 @@ public abstract class AutoBase extends OpMode {
         ElapsedTime timerout = new ElapsedTime();
         return sequential(
                 run(timerout::reset),
-                toPreGarden(),
                 run(() -> intakeWanted = true),
+                parallel(
+                    run(timerout::reset),
+                    toPreGarden()
+                ),
+                run(timerout::reset),
+                run(() -> intake.lowerRamp()),
                 Groups.loop(
                     sequential(
                         toGarden(),
                         waitMs(500),
                         toPreGarden()
                     )
-                ).until(() -> storage.getAmt() >= 4 || timerout.seconds() > 4),
-                toPreGarden(),
+                ).until(() -> storage.getAmt() >= 4 || timerout.seconds() > RETRY_GARDEN_TIME),
+                parallel(
+                    toPreGarden(),
+                    run(() -> intake.retractRamp())
+                ),
                 run(() -> intakeWanted = false)
         );
     }
@@ -388,34 +410,44 @@ public abstract class AutoBase extends OpMode {
         ElapsedTime timerout = new ElapsedTime();
         return sequential(
                 run(timerout::reset),
-                toPreParkFlower(),
-                run(() -> intake.lowerRamp()),
+                run(() -> intakeWanted = true),
+                parallel(
+                    run(timerout::reset),
+                    toPreParkFlower(),
+                    run(() -> intake.lowerRamp())
+                ),
+                run(timerout::reset),
                 Groups.loop(
                     sequential(
                         toParkFlower(),
-                        run(() -> intakeWanted = true),
                         waitMs(1000),
                         toPreParkFlower()
                     )
-                ).until(() -> storage.getAmt() >= 4 || timerout.seconds() > 4),
-                toPreParkFlower(),
-                run(() -> intake.retractRamp()),
+                ).until(() -> storage.getAmt() >= 4 || timerout.seconds() > RETRY_FLOWER_TIME),
+                parallel(
+                    toPreParkFlower(),
+                    run(() -> intake.retractRamp())
+                ),
                 run(() -> intakeWanted = false)
         );
     }
 
     public Command getGardenFlower() {
         return sequential(
-                toPreGardenFlower(),
-                run(() -> intake.lowerRamp()),
+                parallel(
+                        toPreGardenFlower(),
+                        run(() -> intake.lowerRamp())
+                ),
                 toGardenFlower(),
                 run(() -> intakeWanted = true),
                 waitMs(1000),
                 toPreGardenFlower(),
                 toGardenFlower(),
                 waitMs(1000),
-                toPreGardenFlower(),
-                run(() -> intake.retractRamp()),
+                parallel(
+                        toPreGardenFlower(),
+                        run(() -> intake.retractRamp())
+                ),
                 run(() -> intakeWanted = false)
         );
     }
@@ -424,18 +456,24 @@ public abstract class AutoBase extends OpMode {
         ElapsedTime timerout = new ElapsedTime();
         return sequential(
                 run(timerout::reset),
-                toPreGardenFlower(),
-                run(() -> intake.lowerRamp()),
+                run(() -> intakeWanted = true),
+                parallel(
+                    run(timerout::reset),
+                    toPreGardenFlower(),
+                    run(() -> intake.lowerRamp())
+                ),
+                run(timerout::reset),
                 Groups.loop(
                         sequential(
                                 toGardenFlower(),
-                                run(() -> intakeWanted = true),
                                 waitMs(1000),
                                 toPreGardenFlower()
                         )
-                ).until(() -> storage.getAmt() >= 4 || timerout.seconds() > 4),
-                toPreGardenFlower(),
-                run(() -> intake.retractRamp()),
+                ).until(() -> storage.getAmt() >= 4 || timerout.seconds() > RETRY_FLOWER_TIME),
+                parallel(
+                    toPreGardenFlower(),
+                    run(() -> intake.retractRamp())
+                ),
                 run(() -> intakeWanted = false)
         );
     }

@@ -55,7 +55,6 @@ public class FlywheelPFTuningPanels extends OpMode {
 
     @Override
     public void loop() {
-        turret.holdPos(robot.turretEncoder.getCurrentPosition());
         launcher.setLauncher(velocity);
         gate.open();
         intake.updateIntake(gamepad1.a || gamepad1.b || gamepad1.y, false, gamepad1.x);
