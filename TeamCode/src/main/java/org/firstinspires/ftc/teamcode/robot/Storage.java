@@ -65,13 +65,20 @@ public class Storage {
             pollenExitTimer.reset();
             pollenExitLastUpdateBroken = false;
         }
+        amt = Math.max(0, amt);
 
         if (amt >= 4 || (amt == 3 && false)) { //false was !robot.intakeMouthBeam.getState()
             lights.setColor(Lights.LightColor.RED);
         } else if (amt == 3) {
-            lights.setColor(Lights.LightColor.BLUE);
-        } else if (amt < 3) {
+            lights.setColor(Lights.LightColor.ORANGE);
+        } else if (amt == 2) {
             lights.setColor(Lights.LightColor.GREEN);
+        } else if (amt == 1) {
+            lights.setColor(Lights.LightColor.BLUE);
+        } else if (amt == 0) {
+            lights.setColor(Lights.LightColor.VIOLET);
+        } else {
+            lights.setColor(Lights.LightColor.INDIGO);
         }
         updatePast();
     }

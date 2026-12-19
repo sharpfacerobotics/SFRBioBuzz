@@ -31,6 +31,10 @@ public class Trigger {
         triggerMotor.setVelocity(-2800);
     }
 
+    public boolean triggerIsFiring() {
+        return triggerMotor.getPower() > 0.1;
+    }
+
     public void stopFiring() {
         triggerMotor.setVelocity(0);
     }

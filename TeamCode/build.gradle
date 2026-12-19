@@ -48,4 +48,5 @@ dependencies {
     testImplementation("org.codeblooded.ftcodesim:ftcodesim:0.3.1-beta")
     implementation files('libs/Bass-0.1.1.jar')
     implementation 'dev.frozenmilk.sinister:Sloth:0.3.2'
+    implementation 'com.skeletonarmyftc.marrow:core:1.2.5'
 }

@@ -4,8 +4,10 @@ package org.firstinspires.ftc.teamcode.tuners;
 import com.bylazar.configurables.PanelsConfigurables;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
+import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.skeletonarmy.marrow.LynxUtil;
 
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.Turret;
@@ -21,6 +23,9 @@ public class TurretLimitsTuner extends OpMode {
 
     @Override
     public void init() {
+        LynxUtil.setBulkCachingMode(
+                hardwareMap, LynxModule.BulkCachingMode.AUTO
+        );
         robot.initTurret(hardwareMap);
         turret = new Turret(robot.turretServo, robot.turretServo2, robot.turretEncoder, robot.turretHallEffect);
 

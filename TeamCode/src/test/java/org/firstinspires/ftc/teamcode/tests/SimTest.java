@@ -4,6 +4,7 @@ import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.controllers.Controller;
 import com.pedropathing.math.Matrix;
 import com.pedropathing.math.Vector2D;
+import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
@@ -52,37 +53,31 @@ public class SimTest {
         config.robotGeometry = new RobotGeometry(16, 16, 0, -2);
         config.robotModel = SourceType.ROBOT_MECANUM_BASE;
 
-        config.foresightConfig = new ForesightConfig(c -> {
-            Controller primaryForward =
-                    Controller.proportional(0.5504252910511483);
-            Controller secondaryForward =
-                    Controller.proportional(0.20336743740874805);
-            Controller primaryLateral =
-                    Controller.proportional(2.8913555391204184);
-            Controller secondaryLateral =
-                    Controller.proportional(1.0682786132621);
+        config.foresightConfig = new ForesightConfig(
+                c -> {
+                    Controller primaryTranslationalForward = Controller.proportional(0.43610307981469937);
+                    Controller secondaryTranslationalForward = Controller.proportional(0.16112843510262445);
+                    Controller primaryTranslationalLateral = Controller.proportional(1.1164748968088647);
+                    Controller secondaryTranslationalLateral = Controller.proportional(0.41250764161219505);
 
-            c.forwardTranslational.set(
-                    Controller.piecewise(secondaryForward).put(2.5, primaryForward));
-            c.strafeTranslational.set(
-                    Controller.piecewise(secondaryLateral).put(2.5, primaryLateral));
+                    c.forwardTranslational.set(Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));
+                    c.strafeTranslational.set(Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));
 
-            c.coast.set(Controller.proportionalFeedforward(0.014150384920484075));
-            c.brake.set(Controller.proportionalFeedforward(0.012027827182411462));
-            c.headingFeedback.set(Controller.proportional(7));
-            c.headingBrakeCoefficients.set(
-                    Vector2D.cartesian(0.08693245203269707, 0.006040630000110678));
+                    c.coast.set(Controller.proportionalFeedforward(0.014739320169018988));
+                    c.brake.set(Controller.proportionalFeedforward(0.012528422143666139));
 
-            c.linearBrakeCoefficients.set(
-                    Matrix.diag(0.123631623516717, 0.07774378796896798));
-            c.quadraticBrakeCoefficients.set(
-                    Matrix.diag(0.0019143284191284803, 0.001460404965772419));
+                    c.headingFeedback.set(Controller.proportional(4.11240645326706));
+                    c.headingBrakeCoefficients.set(Vector2D.cartesian(0.04898295662690574, 0.004580474191366311));
 
-            c.maxAchievableForwardVelocity.set(69.88832741519734);
-            c.maxAchievableStrafeVelocity.set(52.44532304933917);
-            c.naturalForwardDeceleration.set(30.79585547616916);
-            c.naturalStrafeDeceleration.set(82.82771374693652);
-        });
+                    c.linearBrakeCoefficients.set(Matrix.diag(0.09646667641879536, 0.05739091893999547));
+                    c.quadraticBrakeCoefficients.set(Matrix.diag(0.0015435434483928642, 0.0017432752752936913));
+
+                    c.maxAchievableForwardVelocity.set(72.31143739091718);
+                    c.maxAchievableStrafeVelocity.set(54.7674217211012);
+                    c.naturalForwardDeceleration.set(37.49408907727746);
+                    c.naturalStrafeDeceleration.set(75.31550354204734);
+                }
+        );
 
         SimulatedDrivetrain drivetrain = new SimulatedMecanum(config);
         SimHardwareMap simHardwareMap = new SimHardwareMap();
@@ -90,6 +85,7 @@ public class SimTest {
         // These devices report simulated movement to the OpMode.
         simHardwareMap.register(drivetrain);
         simHardwareMap.register(RobotConfig.PINPOINT, new SimPinpoint(drivetrain));
+        simHardwareMap.register(RobotConfig.LIMELIGHT, mock(Limelight3A.class));
 
         // FTCodeSim creates the voltage sensor, ordinary motors, and
         // positional servos used by RobotHardware automatically.

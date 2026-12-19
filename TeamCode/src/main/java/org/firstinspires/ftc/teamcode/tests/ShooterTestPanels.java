@@ -23,6 +23,9 @@ import org.firstinspires.ftc.teamcode.robot.Trigger;
 import org.firstinspires.ftc.teamcode.robot.Turret;
 import org.firstinspires.ftc.teamcode.tuners.FlywheelPFTuningPanels;
 
+import bass.BassPlanner;
+import bass.config.Configuration;
+
 @TeleOp(name="ShooterTest", group="Tests")
 public class ShooterTestPanels extends OpMode {
     public static double intakePower = 0.0;
@@ -34,7 +37,7 @@ public class ShooterTestPanels extends OpMode {
     private Drivetrain drivetrain;
     private ShooterConfig shooterConfig = new ShooterConfig();
     private PoseFactory p = PoseFactory.degrees();
-    private final Pose startPose = p.of(132.75, 133, 0);
+    private final Pose startPose = p.of(7.90625, 6.78125, 90);
 
     private PollenLauncher launcher;
 
@@ -54,7 +57,6 @@ public class ShooterTestPanels extends OpMode {
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
 
-        gate.close();
         launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor);
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
@@ -73,29 +75,28 @@ public class ShooterTestPanels extends OpMode {
     public void loop() {
         double axial = applyDeadband(-gamepad1.left_stick_y);
         double lateral = applyDeadband(gamepad1.left_stick_x);
-        double yaw = applyDeadband(-gamepad1.right_stick_x);
+        double yaw = applyDeadband(gamepad1.right_stick_x);
 
-        drivetrain.drive(axial, lateral, yaw);
+        if (gamepad1.rightBumperWasPressed()) {
+            drivetrain.drivetrainGoToBestShoot(drivetrain.follower.pose(), RobotConfig.AllianceColor.RED, new BassPlanner(new Configuration(11)));
+        } else if (gamepad1.leftBumperWasPressed()) {
+            drivetrain.drivetrainAllignToHive(drivetrain.follower.pose(), RobotConfig.AllianceColor.RED);
+        } else {
+            drivetrain.drive(axial, lateral, yaw);
+        }
 
         drivetrain.follower.update();
-        gate.updateGate();
 
         shooterConfig.calculateShootingConfig(drivetrain.follower.pose(), drivetrain.getRobotTranslationalVelocity(),
                 drivetrain.getRobotHeading(), drivetrain.getRobotAngularVelocity(), RobotConfig.AllianceColor.RED);
         double[] toHive = Drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), RobotConfig.AllianceColor.RED);
         launcher.setLauncher();
-
-        if (!gamepad1.a && (gamepad1.b || gamepad1.y)) {
-            gate.open();
-        } else {
-            gate.close();
-        }
         if (gamepad1.a) {
             intakePower = 1;
             trigger.stopFiring();
         } else if (gamepad1.b) {
             intakePower = 1;
-            trigger.fire(launcher.goodShooterConfig() && gate.gateActuallyOpen(), true);
+            trigger.fire(launcher.goodShooterConfig(), true);
         } else if (gamepad1.y) {
             intakePower = 1;
             trigger.fire(true, true);
@@ -116,8 +117,12 @@ public class ShooterTestPanels extends OpMode {
         panelsTelemetry.addData("kP", Turret.kP);
         panelsTelemetry.addData("kD", Turret.kD);
         panelsTelemetry.addData("kF", Turret.kF);
-        telemetry.addData("x", drivetrain.follower.pose().x());
-        telemetry.addData("y", drivetrain.follower.pose().y());
+        panelsTelemetry.addData("x", drivetrain.follower.pose().x());
+        panelsTelemetry.addData("y", drivetrain.follower.pose().y());
+        panelsTelemetry.addData("yaw", Math.toDegrees(drivetrain.follower.pose().heading()));
+        double dist = Math.hypot(Drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), RobotConfig.AllianceColor.RED)[0], Drivetrain.getPedroDistanceToHive(drivetrain.follower.pose(), RobotConfig.AllianceColor.RED)[1]);
+        panelsTelemetry.addData("dist", dist);
+
 
         telemetry.addData("targetDist0", toHive[0]);
         telemetry.addData("targetDist1", toHive[1]);
@@ -142,6 +147,5 @@ public class ShooterTestPanels extends OpMode {
     public void stop() {
         intake.setIntakePower(0.0);
         trigger.stopFiring();
-        gate.close();
     }
 }

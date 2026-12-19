@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.auto;
 
+import static com.pedropathing.ivy.commands.Commands.lazy;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
@@ -21,15 +22,18 @@ public class ParallelAutoInsideRed extends AutoBase {
     @Override
     protected Command autoRoutine() {
         return sequential(
-                run(() -> intakeWanted = true),
-                toGardenSideShootInside(),
                 waitMs(500),
+                run(() -> intakeWanted = true),
+                hiveVisionCheckX3(),
+                lazy(this::toShootInsideOrWait),
                 shootCycle(),
+
                 //get park flower
                 getParkFlowerUntilFull(),
 
                 //shoot
-                toParkSideShootInside(),
+                hiveVisionCheckX3(),
+                lazy(this::toShootInsideOrWait),
                 shootCycle(),
 
                 //park

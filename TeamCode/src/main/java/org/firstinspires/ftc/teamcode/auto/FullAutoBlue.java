@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.auto;
 
+import static com.pedropathing.ivy.commands.Commands.lazy;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
@@ -21,32 +22,28 @@ public class FullAutoBlue extends AutoBase {
     protected Command autoRoutine() {
         return sequential(
                 //shoot preload
-                toGardenSideShootInside(),
+                hiveVisionCheckX3(),
+                lazy(this::toShootInsideOrWait),
                 shootCycle(),
 
                 //get garden
                 getGardenUntilFull(),
 
                 //shoot the garden load
-                toParkSideShootOutside(),
+                hiveVisionCheckX3(),
+                lazy(this::toShootInsideOrWait),
                 shootCycle(),
 
-                //get park flower
+                //get the park flower
                 getParkFlowerUntilFull(),
 
-                //shoot park flower load
-                toParkSideShootInside(),
-                shootCycle(),
-
-                //get the garden flower
-                getGardenFlowerUntilFull(),
-
-                //to garden side to shoot garden flower load
-                toGardenSideShootInside(),
+                //to side to shoot park flower load
+                hiveVisionCheckX3(),
+                lazy(this::toShootInsideOrWait),
                 shootCycle(),
 
                 //park to bottom
-                toParkBottom(),
+                toParkTop(),
                 end()
         );
     }

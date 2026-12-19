@@ -76,6 +76,10 @@ public class DrivetrainTest extends OpMode {
         double axial = Math.signum(-gamepad1.left_stick_y) * applyDeadband(-gamepad1.left_stick_y) * applyDeadband(-gamepad1.left_stick_y);
         double lateral = Math.signum(gamepad1.left_stick_x) * applyDeadband(gamepad1.left_stick_x) * applyDeadband(gamepad1.left_stick_x);
         double yaw = Math.signum(gamepad1.right_stick_x) * applyDeadband(gamepad1.right_stick_x) * applyDeadband(gamepad1.right_stick_x);
+        if (gamepad1.left_trigger > 0.1) {
+            axial = 0.2;
+        }
+
         if (gamepad1.x) {
             lateral = -1.0;
             drivetrain.drive(axial, lateral, yaw);

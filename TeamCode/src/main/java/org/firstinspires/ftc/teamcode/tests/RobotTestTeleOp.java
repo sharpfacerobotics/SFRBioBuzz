@@ -36,7 +36,7 @@ public class RobotTestTeleOp extends OpMode {
     private final Pose parkPtRed = poseFactory.of(10.3886, 97.2314, 0);
     private final Pose parkPtBlue = poseFactory.of(129.4924, 48.4383, 0);
     private Pose parkPt;
-    private Configuration configuration = new Configuration(12, new Bounds(new Node2D(0,0), 141.5, 141.5));
+    private Configuration configuration = new Configuration(11.5, new Bounds(new Node2D(0,0), 141.5, 141.5));
     private BassPlanner planner;
 
     private Drivetrain drivetrain;
@@ -51,8 +51,11 @@ public class RobotTestTeleOp extends OpMode {
     private final DataStorage dataStorage = new DataStorage();
     private boolean lastTurretModeButton;
     private boolean lastManualTurretSetPowerWasZero = false;
+    private boolean lastAllignToHiveButton = false;
+    private boolean lastManualReZeroButton = false;
     private boolean manualTurret = false;
     private double manualHoldTarget;
+    private Pose allignToHiveHoldTarget;
     private final Pose startPose = poseFactory.of(132.75, 133, 0);
 
     @Override
@@ -116,6 +119,7 @@ public class RobotTestTeleOp extends OpMode {
         trigger.stopFiring();
         intake.retractRamp();
         launcher.stopShooter();
+        turret.stopTurret();
     }
 
     public static double applyDeadband(double value) {
@@ -127,14 +131,15 @@ public class RobotTestTeleOp extends OpMode {
 
     private void updateGamepadReads() {
         //GAMEPAD1 CONTROLS
-        double axial = squareWithSign(applyDeadband(-gamepad1.left_stick_y));
-        double lateral = squareWithSign(applyDeadband(gamepad1.left_stick_x));
-        double yaw = squareWithSign(applyDeadband(gamepad1.right_stick_x));
+        double axial = (-gamepad1.left_stick_y);
+        double lateral = (gamepad1.left_stick_x);
+        double yaw = (gamepad1.right_stick_x);
         boolean autoParkWasPressed = gamepad1.yWasPressed();
         boolean outtake = gamepad1.x;
         boolean intakeWanted = gamepad1.right_trigger > 0.1;
         boolean flowerButtonWasPressed = gamepad1.aWasPressed();
         boolean manualRelocalizeWasPressed = gamepad1.bWasPressed();
+        boolean allignToHivePressed = gamepad1.right_bumper;
 
 
         //GAMEPAD 2 CONTROLS
@@ -144,15 +149,20 @@ public class RobotTestTeleOp extends OpMode {
         boolean fireNoSafety = gamepad2.y;
         boolean triggerReverse = gamepad2.x;
         boolean turretModeButton = gamepad2.back;
-        double ifManualTurretControlVal = -squareWithSign(gamepad2.left_stick_x);
-
-        drivetrain.drive(axial, lateral, yaw);
-
+        boolean manualReZero = gamepad2.left_bumper;
+        boolean turretGoToZero = gamepad2.right_bumper;
+        double ifManualTurretControlVal = -(gamepad2.left_stick_x) / 4;
 
         if (autoParkWasPressed && drivetrain.follower.pose() != parkPt) {
             drivetrain.followPath(drivetrain.bassToPath(drivetrain.follower.pose(), parkPt, planner));
 
-        } else {
+        } else if (allignToHivePressed) {
+            if (allignToHivePressed && !lastAllignToHiveButton) {
+                allignToHiveHoldTarget = drivetrain.follower.pose();
+            }
+            drivetrain.drivetrainAllignToHive(allignToHiveHoldTarget, allianceColor);
+        }
+        else {
             if (!drivetrain.follower.following() || axial != 0.0 || lateral != 0.0 || yaw != 0.0) {
                 drivetrain.drive(axial, lateral, yaw);
             } else if (!drivetrain.follower.following()) {
@@ -160,7 +170,7 @@ public class RobotTestTeleOp extends OpMode {
             }
         }
         if (overrideFlywheelRPM) {
-            launcher.setLauncher(1310, ShooterConfig.pollenElementVelocity[2]);
+            launcher.setLauncher(1320, ShooterConfig.pollenElementVelocity[2]);
         } else {
             launcher.setLauncher();
         }
@@ -170,7 +180,16 @@ public class RobotTestTeleOp extends OpMode {
             if (ifManualTurretControlVal == 0 && !lastManualTurretSetPowerWasZero) {
                 manualHoldTarget = turret.getCurrPos();
             }
-            turret.manualSetPowerSafe(ifManualTurretControlVal, manualHoldTarget);
+            if (manualReZero && !lastManualReZeroButton) {
+                turret.manualReZero();
+                manualHoldTarget = 0;
+            }
+            if (turretGoToZero) {
+                manualHoldTarget = turret.getCurrPos();
+                turret.holdZero();
+            } else {
+                turret.manualSetPowerSafe(ifManualTurretControlVal, manualHoldTarget);
+            }
 
             turret.updateTurretVals();
         } else if (dist > TURRET_DEADZONE_IN) {
@@ -199,6 +218,8 @@ public class RobotTestTeleOp extends OpMode {
 
         boolean turretModePressed = turretModeButton && !lastTurretModeButton;
         lastManualTurretSetPowerWasZero = ifManualTurretControlVal == 0;
+        lastAllignToHiveButton = allignToHivePressed;
+        lastManualReZeroButton = manualReZero;
         if (turretModePressed) {
             manualTurret = !manualTurret;
             if (manualTurret) {

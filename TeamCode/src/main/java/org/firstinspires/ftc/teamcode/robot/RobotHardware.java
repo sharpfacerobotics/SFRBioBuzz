@@ -57,6 +57,7 @@ public class RobotHardware {
         initTurret(hardwareMap);
         initStorageBeams(hardwareMap);
         initLights(hardwareMap);
+        initLimelight(hardwareMap);
     }
 
     // Kept out of init() so OpModes that only spin the flywheel don't need these in the config

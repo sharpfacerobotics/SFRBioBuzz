@@ -74,10 +74,10 @@ public class RobotConfig {
     public static final double OUTTAKE_POWER = -1.0;
 
     // Flower ramp
-    public static final double FLOWER_RAMP_LEFT_LOWERED_POS = 0.3713;
-    public static final double FLOWER_RAMP_LEFT_RETRACTED_POS = 0.4255;
-    public static final double FLOWER_RAMP_RIGHT_LOWERED_POS = 0.545;
-    public static final double FLOWER_RAMP_RIGHT_RETRACTED_POS = 0.482;
+    public static final double FLOWER_RAMP_LEFT_LOWERED_POS = 0.429;
+    public static final double FLOWER_RAMP_LEFT_RETRACTED_POS = 0.365;
+    public static final double FLOWER_RAMP_RIGHT_LOWERED_POS = 0.535;
+    public static final double FLOWER_RAMP_RIGHT_RETRACTED_POS = 0.9;
     public static final double FLOWER_LOWER_TIME = 0.7;
 
     // Storage
@@ -93,15 +93,17 @@ public class RobotConfig {
 
     // Turret
     public static final double TURRET_POWER = 0.5;
-    public static final double TURRET_TICK_TOLERANCE = 50;
+    public static final double TURRET_TICK_TOLERANCE = 10;
+    public static final double TURRET_UNWIND_TICK_TOLERANCE = 600;
+    public static final double TURRET_SHOOTING_TICK_TOLERANCE = 200;
     public static final double TURRET_HEADING_TOLERANCE = 0.05;
     public static final double TURRET_LIMIT_TICK_TOLERANCE = 30;
 
     public static final double MAX_TURRET_POWER = 0.99;
     public static final double HALL_TO_ZERO_OFFSET_TICKS = 0;
 
-    public static final double MAX_TURRET_TICKS = 8033 + HALL_TO_ZERO_OFFSET_TICKS;
-    public static final double MIN_TURRET_TICKS = -1560 + HALL_TO_ZERO_OFFSET_TICKS;
+    public static final double MAX_TURRET_TICKS = 7888 + HALL_TO_ZERO_OFFSET_TICKS;
+    public static final double MIN_TURRET_TICKS = -1666 + HALL_TO_ZERO_OFFSET_TICKS;
 
     public static final double TURRET_GEAR_TEETH = 145;
     public static final double TURRET_GEAR_LINKAGE_TEETH = 57;

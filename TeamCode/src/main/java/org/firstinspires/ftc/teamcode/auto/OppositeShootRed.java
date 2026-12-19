@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.auto;
 
+import static com.pedropathing.ivy.commands.Commands.lazy;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
@@ -15,25 +16,24 @@ public class OppositeShootRed extends AutoBase {
         ALLIANCE = RobotConfig.AllianceColor.RED;
         AUTO_SIDE = RobotConfig.AutoSide.INSIDE;
 
-        start = PoseFactory.degrees().of(59.815, 133.004, 270);
+        start = PoseFactory.degrees().of(61.604, 132.602, 270);
     }
 
     @Override
     protected Command autoRoutine() {
         return sequential(
-                //initial move
-                toParkSideShootInside(),
-                waitMs(500),
-                //prepare to take flower, also wait to shoot
-                toPreParkFlower(),
-                waitMs(7000),
+                //wait to shoot
+                waitMs(7500),
+                hiveVisionCheckX3(),
+                lazy(this::toShootInsideOrWait),
                 shootCycle(),
 
                 //to park flower
                 getParkFlowerUntilFull(),
 
                 //shoot
-                toParkSideShootInside(),
+                hiveVisionCheckX3(),
+                lazy(this::toShootInsideOrWait),
                 shootCycle(),
 
                 //park

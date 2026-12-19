@@ -8,10 +8,15 @@ import org.firstinspires.ftc.teamcode.robot.Lights;
 import org.firstinspires.ftc.teamcode.robot.Lights.LightColor;
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @TeleOp(name = "LightsTest", group = "Tests")
 public class LightsTest extends OpMode {
     private Lights light;
     private RobotHardware robot = new RobotHardware();
+    private int lightCounter = 0;
+    private LightColor[] lightColors = new LightColor[]{LightColor.AZURE, LightColor.VIOLET, LightColor.BLUE, LightColor.GREEN, LightColor.ORANGE, LightColor.RED};
     @Override
     public void init() {
         robot.initLights(hardwareMap);
@@ -25,14 +30,10 @@ public class LightsTest extends OpMode {
 
     @Override
     public void loop() {
-        if (gamepad1.b) {
-            light.setColor(LightColor.RED);
-        } else if (gamepad1.x) {
-            light.setColor(LightColor.GREEN);
-        } else if (gamepad1.a) {
-            light.setColor(LightColor.BLUE);
-        } else if (gamepad1.y) {
-            light.shutDownLight();
+        if (gamepad1.bWasPressed()) {
+            lightCounter++;
+            lightCounter %= lightColors.length;
         }
+        light.setColor(lightColors[lightCounter]);
     }
 }

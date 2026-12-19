@@ -32,7 +32,6 @@ import bass.geometry.Node2D;
 import bass.mapping.Bounds;
 
 public class Drivetrain {
-
     public static Follower follower;
     private final PoseFactory p = PoseFactory.degrees(); // add this
     public boolean autoDriving = false;
@@ -67,7 +66,14 @@ public class Drivetrain {
         List<Path> paths = new ArrayList<>();
         List<Node2D> pts = planner.getResultList();
         for (int i = 0; i < pts.size() - 1; ++i) {
-            paths.add(line(nodeToPose(pts.get(i)), nodeToPose(pts.get(i+1))).tangent());
+            Node2D a = pts.get(i);
+            Node2D b = pts.get(i + 1);
+
+            if (Math.hypot(a.x - b.x, a.y - b.y) < 1e-6) {
+                continue;
+            }
+
+            paths.add(line(nodeToPose(a), nodeToPose(b)).tangent());
         }
         if (paths.isEmpty()) {
             return null;
@@ -78,23 +84,65 @@ public class Drivetrain {
         return p.of(node.x, node.y, follower.pose().heading());
     }
 
+    public void drivetrainAllignToHive(Pose currentPose, RobotConfig.AllianceColor allianceColor) {
+        double[] vectorDist = getPedroDistanceToHive(currentPose, allianceColor);
+        double targetHeading = Math.toDegrees(Math.atan2(vectorDist[1], vectorDist[0]));
+        Pose targetPoseChangedHeading = p.of(currentPose.x(), currentPose.y(), targetHeading);
+        follower.hold(targetPoseChangedHeading);
+    }
+    public void drivetrainGoToBestShoot(Pose currentPose, RobotConfig.AllianceColor allianceColor, BassPlanner planner) {
+        Pose closeShoot = p.of(57.56, 30.09, 90);
+        Pose farShoot = p.mirrorY(70.75).of(57.56, 30.09, 90);
+        if (allianceColor == RobotConfig.AllianceColor.BLUE) {
+            closeShoot = p.mirrorX(70.75).of(57.56, 30.09, 90);
+            farShoot = p.mirrorX(70.75).mirrorY(70.75).of(57.56, 30.09, 90);
+        }
+        Pose resultTarget = distTo(currentPose, closeShoot) < distTo(currentPose, farShoot) ? closeShoot : farShoot;
+        Path possiblePath = bassToPath(currentPose, resultTarget, planner);
+        if (possiblePath == null) {
+            drivetrainAllignToHive(currentPose, allianceColor);
+        } else {
+            followPath(possiblePath.tangent());
+        }
+    }
+
+    public void drivetrainGoToBestShootLinear(Pose currentPose, RobotConfig.AllianceColor allianceColor, BassPlanner planner) {
+        Pose closeShoot = p.of(57.56, 30.09, 90);
+        Pose farShoot = p.mirrorY(70.75).of(57.56, 30.09, 90);
+        if (allianceColor == RobotConfig.AllianceColor.BLUE) {
+            closeShoot = p.mirrorX(70.75).of(57.56, 30.09, 90);
+            farShoot = p.mirrorX(70.75).mirrorY(70.75).of(57.56, 30.09, 90);
+        }
+        Pose resultTarget = distTo(currentPose, closeShoot) < distTo(currentPose, farShoot) ? closeShoot : farShoot;
+        Path possiblePath = bassToPath(currentPose, resultTarget, planner);
+        if (possiblePath == null) {
+            drivetrainAllignToHive(currentPose, allianceColor);
+        } else {
+            followPath(possiblePath.linear(currentPose, resultTarget));
+        }
+    }
+
+    private double distTo(Pose currentPose, Pose targetPose) {
+        return Math.hypot(Math.abs(currentPose.x()) - targetPose.x(), Math.abs(currentPose.y() - targetPose.y()));
+    }
+
     public void manualRelocalize() {
         Pose currentPose = follower.pose();
         double currHeading = Math.toDegrees(currentPose.heading());
         Pose newPose = p.of(8,8,90);
-        //TODO: remeasure these points :((((
         if (currentPose.x() < 48 && currentPose.y() < 48) {
             newPose = p.of(7.90625,6.78125,90);
         } else if (currentPose.x() < 48 && currentPose.y() > 93) {
-            newPose = p.of(7.90625,134.71875,90);
+            newPose = p.of(8.326,132.014,90);
         } else if (currentPose.x() > 93 && currentPose.y() < 48) {
-            newPose = p.of(133.59375,6.78125,90);
+            newPose = p.of(133.933,6.78125,90);
         } else if (currentPose.x() > 93 && currentPose.y() > 93) {
-            newPose = p.of(133.59375,134.71875,90);
+            newPose = p.of(133.933,131.982,90);
         } else {
             return;
         }
         follower.setPose(newPose);
+        follower.hold(newPose);
     }
     public Command followPath(Path path, double timeLimit) {
         final ElapsedTime driveTimer = new ElapsedTime();
@@ -127,12 +175,12 @@ public class Drivetrain {
         double[] Hive2 = {0.0, 0.0};
 
         if (allianceColor == RobotConfig.AllianceColor.RED){
-            Hive1 = new double[] {58, 58}; // close red shoot
-            Hive2 = new double[] {58, 84};
+            Hive1 = new double[] {59.556, 53.8399}; // close red shoot
+            Hive2 = new double[] {59.556, 80.7589};
         }
         else{
-            Hive1 = new double[] {84, 58}; // replace with blue hive coordinates
-            Hive2 = new double[] {84, 84};
+            Hive1 = new double[] {85.2165, 53.8399}; // blue hives
+            Hive2 = new double[] {85.2165, 80.7589};
         }
         double[] vector1 = {Hive1[0] - currentPose.x(), Hive1[1] - currentPose.y()};
         double[] vector2 = {Hive2[0] - currentPose.x(), Hive2[1] - currentPose.y()};

@@ -23,6 +23,9 @@ import bass.config.Configuration;
 import bass.geometry.Node2D;
 import bass.mapping.Bounds;
 
+import com.skeletonarmy.marrow.LynxUtil;
+import com.qualcomm.hardware.lynx.LynxModule;
+
 public abstract class CompTeleOpBase extends OpMode {
     private final RobotConfig.AllianceColor allianceColor;
     public static final double TURRET_DEADZONE_IN = 16;
@@ -35,7 +38,7 @@ public abstract class CompTeleOpBase extends OpMode {
     private final Pose parkPtRed = poseFactory.of(10.3886, 97.2314, 0);
     private final Pose parkPtBlue = poseFactory.of(129.4924, 48.4383, 0);
     private Pose parkPt;
-    private Configuration configuration = new Configuration(12, new Bounds(new Node2D(0,0), 141.5, 141.5));
+    private Configuration configuration = new Configuration(11.5, new Bounds(new Node2D(0,0), 141.5, 141.5));
     private BassPlanner planner;
 
     private Drivetrain drivetrain;
@@ -47,11 +50,16 @@ public abstract class CompTeleOpBase extends OpMode {
     private ShooterConfig shooterConfig;
     private Lights lights;
     private Storage storage;
+    private ElapsedTime loopTimer = new ElapsedTime();
     private final DataStorage dataStorage = new DataStorage();
     private boolean lastTurretModeButton;
     private boolean lastManualTurretSetPowerWasZero = false;
+    private boolean lastAllignToHiveButton = false;
+    private boolean lastManualReZeroButton = false;
     private boolean manualTurret = false;
     private double manualHoldTarget;
+    private int manualReLocPressedTimes = 0;
+    private ElapsedTime manualRelocTimer = new ElapsedTime();
     private final Pose startPose = poseFactory.of(132.75, 133, 0);
 
 
@@ -61,11 +69,13 @@ public abstract class CompTeleOpBase extends OpMode {
 
     @Override
     public void init() {
+        LynxUtil.setBulkCachingMode(
+                hardwareMap, LynxModule.BulkCachingMode.AUTO
+        );
         robot.init(hardwareMap);
         drivetrain = new Drivetrain(hardwareMap);
         intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
         trigger = new Trigger(robot.triggerMotor);
-        gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
         lights = new Lights(robot.light);
         storage = new Storage(robot, lights);
         launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor);
@@ -89,6 +99,7 @@ public abstract class CompTeleOpBase extends OpMode {
     @Override
     public void start() {
         turret.restartTimer();
+        loopTimer.reset();
         runtime.reset();
     }
 
@@ -109,6 +120,8 @@ public abstract class CompTeleOpBase extends OpMode {
         telemetry.addData("Turret mode", manualTurret ? "MANUAL" : "AUTO");
         telemetry.addData("Flywheel target / actual", "%.1f / %.1f ticks/s",
                 targetVelocity, launcher.getCurrVelocity());
+        telemetry.addData("loop time", loopTimer.milliseconds());
+        loopTimer.reset();
         telemetry.update();
     }
 
@@ -120,6 +133,7 @@ public abstract class CompTeleOpBase extends OpMode {
         trigger.stopFiring();
         intake.retractRamp();
         launcher.stopShooter();
+        turret.stopTurret();
     }
 
     public static double applyDeadband(double value) {
@@ -131,29 +145,41 @@ public abstract class CompTeleOpBase extends OpMode {
 
     private void updateGamepadReads() {
         //GAMEPAD1 CONTROLS
-        double axial = squareWithSign(-gamepad1.left_stick_y);
-        double lateral = squareWithSign(gamepad1.left_stick_x);
-        double yaw = squareWithSign(gamepad1.right_stick_x);
+        double axial = (-gamepad1.left_stick_y);
+        double lateral = (gamepad1.left_stick_x);
+        double yaw = (gamepad1.right_stick_x);
         boolean autoParkWasPressed = gamepad1.yWasPressed();
         boolean outtake = gamepad1.x;
         boolean intakeWanted = gamepad1.right_trigger > 0.1;
-        boolean flowerButtonWasPressed = gamepad1.aWasPressed();
+        boolean getFlowerSlowSpeed = gamepad1.left_trigger > 0.1;
         boolean manualRelocalizeWasPressed = gamepad1.bWasPressed();
+        boolean goToBestShootPressed = gamepad1.rightBumperWasPressed();
+        boolean allignToHivePressed = gamepad1.leftBumperWasPressed();
 
 
         //GAMEPAD 2 CONTROLS
         boolean overrideFlywheelRPM = gamepad2.left_trigger > 0.1;
         boolean fireRequestedFullSafety = gamepad2.right_trigger > 0.1;
         boolean fireWithLauncherSafety = gamepad2.b;
+        boolean flowerButtonWasPressed = gamepad2.aWasPressed();
         boolean fireNoSafety = gamepad2.y;
         boolean triggerReverse = gamepad2.x;
         boolean turretModeButton = gamepad2.back;
-        double ifManualTurretControlVal = -squareWithSign(applyDeadband(gamepad2.left_stick_x));
+        boolean manualReZero = gamepad2.left_bumper;
+        boolean turretGoToZero = gamepad2.right_bumper;
+        double ifManualTurretControlVal = -(gamepad2.left_stick_x) / 4;
+        if (getFlowerSlowSpeed) {
+            axial = 0.2;
+        }
 
         if (autoParkWasPressed && drivetrain.follower.pose() != parkPt) {
             drivetrain.followPath(drivetrain.bassToPath(drivetrain.follower.pose(), parkPt, planner));
-
-        } else {
+        } else if (goToBestShootPressed) {
+            drivetrain.drivetrainGoToBestShoot(drivetrain.follower.pose(), allianceColor, planner);
+        } else if (allignToHivePressed) {
+            drivetrain.drivetrainAllignToHive(drivetrain.follower.pose(), allianceColor);
+        }
+        else {
             if (!drivetrain.follower.following() || axial != 0.0 || lateral != 0.0 || yaw != 0.0) {
                 drivetrain.drive(axial, lateral, yaw);
             } else if (!drivetrain.follower.following()) {
@@ -171,7 +197,16 @@ public abstract class CompTeleOpBase extends OpMode {
             if (ifManualTurretControlVal == 0 && !lastManualTurretSetPowerWasZero) {
                 manualHoldTarget = turret.getCurrPos();
             }
-            turret.manualSetPowerSafe(ifManualTurretControlVal, manualHoldTarget);
+            if (manualReZero && !lastManualReZeroButton) {
+                turret.manualReZero();
+                manualHoldTarget = 0;
+            }
+            if (turretGoToZero) {
+                manualHoldTarget = 0;
+                turret.holdZero();
+            } else {
+                turret.manualSetPowerSafe(ifManualTurretControlVal, manualHoldTarget);
+            }
 
             turret.updateTurretVals();
         } else if (dist > TURRET_DEADZONE_IN) {
@@ -195,11 +230,16 @@ public abstract class CompTeleOpBase extends OpMode {
         if (triggerReverse || outtake) {
             trigger.reverse();
         }
+
+        if (trigger.triggerIsFiring()) {
+            storage.resetAmt();
+        }
         intake.updateFlowerIntake(flowerButtonWasPressed);
         intake.updateIntake(feeding, intakeWanted || fireRequestedFullSafety || fireNoSafety, outtake);
 
         boolean turretModePressed = turretModeButton && !lastTurretModeButton;
         lastManualTurretSetPowerWasZero = ifManualTurretControlVal == 0;
+        lastManualReZeroButton = manualReZero;
         if (turretModePressed) {
             manualTurret = !manualTurret;
             if (manualTurret) {
@@ -209,10 +249,23 @@ public abstract class CompTeleOpBase extends OpMode {
                 turret.setAutoTurret();
             }
         }
-        if (manualRelocalizeWasPressed) {
-            drivetrain.manualRelocalize();
+
+        if (manualRelocTimer.seconds() > 1.5) {
+            manualReLocPressedTimes = 0;
         }
 
+        if (manualRelocalizeWasPressed) {
+            if (manualReLocPressedTimes == 0) {
+                manualRelocTimer.reset();
+            }
+            manualReLocPressedTimes++;
+
+            if (manualReLocPressedTimes >= 2) {
+                drivetrain.manualRelocalize();
+                lights.tempNewColor(Lights.LightColor.AZURE, 0.3);
+                manualReLocPressedTimes = 0;
+            }
+        }
 
         lastTurretModeButton = turretModeButton;
         telemetry.addData("Drive axial / lateral / yaw", "%.2f / %.2f / %.2f",

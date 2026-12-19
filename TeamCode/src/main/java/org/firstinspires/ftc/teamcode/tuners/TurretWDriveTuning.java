@@ -8,8 +8,10 @@ import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
+import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.skeletonarmy.marrow.LynxUtil;
 
 import org.firstinspires.ftc.teamcode.robot.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.RobotConfig;
@@ -25,11 +27,14 @@ public class TurretWDriveTuning extends OpMode {
     private ShooterConfig shooterConfig;
     private TelemetryManager panelsTelemetry;
     private PoseFactory poseFactory = PoseFactory.degrees();
-    private final Pose startPose = poseFactory.of(132.75, 133, 0);
+    private final Pose startPose = poseFactory.of(61.604, 132.602, 270);
 
 
     @Override
     public void init() {
+        LynxUtil.setBulkCachingMode(
+                hardwareMap, LynxModule.BulkCachingMode.AUTO
+        );
         robot.initTurret(hardwareMap);
         robot.initDrivetrain(hardwareMap);
         turret = new Turret(robot.turretServo, robot.turretServo2, robot.turretEncoder, robot.turretHallEffect);

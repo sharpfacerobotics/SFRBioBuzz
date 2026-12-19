@@ -32,20 +32,31 @@ package org.firstinspires.ftc.teamcode.tests;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.robot.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.Trigger;
 
+import com.skeletonarmy.marrow.LynxUtil;
+import com.qualcomm.hardware.lynx.LynxModule;
 @TeleOp(name="SIMPLETEST", group="Tests")
 public class SIMPLETEST extends OpMode {
     private RobotHardware robot = new RobotHardware();
+    private ElapsedTime loopTimer = new ElapsedTime();
     @Override
     public void init() {
         //robot.init(hardwareMap);
+        LynxUtil.setBulkCachingMode(
+                hardwareMap, LynxModule.BulkCachingMode.AUTO
+        );
         telemetry.addLine("actually no since this is just aa sanity check");
+        loopTimer.reset();
     }
     @Override
     public void loop() {
+        telemetry.addData("loop time", loopTimer.milliseconds());
         telemetry.addLine("woah this is blank!");
+        loopTimer.reset();
+        telemetry.update();
     }
 }

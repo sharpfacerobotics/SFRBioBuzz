@@ -22,5 +22,7 @@ public class ServoTest extends OpMode {
     @Override
     public void loop() {
         servo1.setPosition(pos);
+        telemetry.addData("currWantedPos", pos);
+        telemetry.update();
     }
 }

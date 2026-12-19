@@ -5,7 +5,7 @@ import com.pedropathing.math.Pose;
 import org.firstinspires.ftc.teamcode.robot.helperClasses.InterpLUT;
 
 public class ShooterConfig {
-    public static double shotTime = 0.554375;
+    public static double shotTime = 0.754375;
     public static double currentRobotHeading;
 
     // HEY THESE NEED TO BE MEASURED

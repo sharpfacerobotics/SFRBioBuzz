@@ -3,6 +3,7 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.TouchSensor;
+import com.qualcomm.robotcore.robot.Robot;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 @Configurable
@@ -13,11 +14,12 @@ public class Turret {
     private final TouchSensor hallEffectSensor;
 
 
-    public static double kP = 0.000045;
+    public static double kP = 0.000054;
     public static double unwindKP = 0.0001;
-    public static double kD = 0.000006;
-    public static double kF = 0.1135;
-    public static double kS = 0.08; //static power to overcome friction
+    public static double kD = 0.000003;
+    public static double kF = 0.0735;
+    public static double kS = 0.085; //static power to overcome friction
+    public static double smoothing = 45;
     private double lastPos = 0.0;
     private double power = 0.0;
 
@@ -67,9 +69,6 @@ public class Turret {
         rawPos = getEncoderTicks();
         currPos = rawPos - zeroOffset;
         timer.reset();
-        if (hallEffectSensor.isPressed()) {
-            relocalizeIfLimitHit(true, hallEffectWasPressed);
-        }
 
         switch (turretState) {
             case LOCALIZING:
@@ -88,12 +87,15 @@ public class Turret {
         lastPos = currPos;
         hallEffectWasPressed = hallEffectSensor.isPressed();
     }
-    public void updateTurretNoReloc() {
+    public void updateTurretReloc() {
         double deltaTime = timer.seconds();
         goalHeading = Math.toDegrees(Math.atan2(ShooterConfig.pollenElementVelocity[1], ShooterConfig.pollenElementVelocity[0]));
         rawPos = getEncoderTicks();
         currPos = rawPos - zeroOffset;
         timer.reset();
+        if (hallEffectSensor.isPressed()) {
+            relocalizeIfLimitHit(true, hallEffectWasPressed);
+        }
         switch (turretState) {
             case LOCALIZING:
                 localizeTurret();
@@ -230,21 +232,17 @@ public class Turret {
         double Pterm = kP * tickError;
         double Dterm = 0;
         double Fterm = -kF * ShooterConfig.currentRobotAngularVel;
-        double Sterm = kS * Math.signum(tickError);
+        double Sterm = kS * Math.tanh(tickError / smoothing);
         if (deltaTime > 0) {
             Dterm = -kD * (currPos - lastPos) / deltaTime;
         }
 
-        if (Math.abs(tickError) < RobotConfig.TURRET_TICK_TOLERANCE) {
-            power = Range.clip(Fterm + Dterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
-        } else {
-            power = Range.clip(Pterm + Dterm + Fterm + Sterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
-        }
+        power = Range.clip(Pterm + Dterm + Fterm + Sterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
 
         setSafePower(power);
     }
 
-    public void holdPos(double targetTick) {
+    public void holdPos(double targetTick, boolean movingTarget) {
         double deltaTime = timer.seconds();
         double tickError = targetTick - currPos;
         double Pterm = kP * tickError;
@@ -257,7 +255,12 @@ public class Turret {
         if (Math.abs(tickError) < RobotConfig.TURRET_TICK_TOLERANCE) {
             power = 0.0;
         } else {
-            power = Range.clip(Pterm + Dterm + Sterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
+            if (movingTarget) {
+                power = Range.clip(Sterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
+            } else {
+                power = Range.clip(Pterm + Dterm + Sterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
+            }
+
         }
         timer.reset();
         setSafePower(power);
@@ -292,6 +295,11 @@ public class Turret {
 
 
         double tickError = unwindTarget - currPos;
+        if (Math.abs(tickError) < RobotConfig.TURRET_UNWIND_TICK_TOLERANCE) {
+            turretState = TurretState.AIMING;
+            aim(deltaTime);
+            return;
+        }
         double Pterm = kP * tickError;
         double unwindPterm = unwindKP * tickError;
         double Dterm = 0;
@@ -301,13 +309,9 @@ public class Turret {
             Dterm = -kD * (currPos - lastPos) / deltaTime;
         }
 
-        if (Math.abs(tickError) < RobotConfig.TURRET_TICK_TOLERANCE) {
-            power = 0.0;
-            turretState = TurretState.AIMING;
-            activeTargetTicks = Double.NaN;
-        } else {
-            power = Range.clip(Pterm + Dterm + unwindPterm, -RobotConfig.MAX_TURRET_POWER, RobotConfig.MAX_TURRET_POWER);
-        }
+        power = Range.clip(Pterm + Dterm + unwindPterm,
+                -RobotConfig.MAX_TURRET_POWER,
+                RobotConfig.MAX_TURRET_POWER);
         setSafePower(power);
     }
 
@@ -378,7 +382,7 @@ public class Turret {
     }
     public void manualSetPowerSafe(double power, double targetPos) {
         if (power == 0) {
-            holdPos(targetPos);
+            holdPos(targetPos, false);
         } else {
             setSafePower(power);
         }
@@ -393,7 +397,7 @@ public class Turret {
     public boolean goodTurretConfig() {
         return turretState == TurretState.AIMING
                 && Math.abs(currPos - activeTargetTicks)
-                < RobotConfig.TURRET_TICK_TOLERANCE;
+                < RobotConfig.TURRET_SHOOTING_TICK_TOLERANCE;
     }
     public double getCurrPos() {
         return currPos;
@@ -406,6 +410,24 @@ public class Turret {
     }
     public TurretState getTurretState() {
         return turretState;
+    }
+
+    public void manualReZero() {
+        rawPos = getEncoderTicks();
+        zeroOffset = rawPos;
+        currPos = 0;
+        lastPos = 0;
+        continuousTargetHeading = 0;
+        if (turretState == TurretState.LOCALIZING) {
+            turretState = TurretState.AIMING;
+        }
+    }
+
+    public void holdZero() {
+        rawPos = getEncoderTicks();
+        currPos = rawPos - zeroOffset;
+        holdPos(0, false);
+        lastPos = currPos;
     }
 
     private double getEncoderTicks() {

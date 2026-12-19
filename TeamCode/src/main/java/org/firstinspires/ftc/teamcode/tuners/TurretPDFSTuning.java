@@ -16,6 +16,8 @@ import org.firstinspires.ftc.teamcode.robot.ShooterConfig;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
 import org.firstinspires.ftc.teamcode.robot.Turret;
+import com.skeletonarmy.marrow.LynxUtil;
+import com.qualcomm.hardware.lynx.LynxModule;
 @Configurable
 @TeleOp(name = "TurretPDFTuning", group = "Tuners")
 public class TurretPDFSTuning extends OpMode {
@@ -28,6 +30,9 @@ public class TurretPDFSTuning extends OpMode {
 
     @Override
     public void init() {
+        LynxUtil.setBulkCachingMode(
+                hardwareMap, LynxModule.BulkCachingMode.AUTO
+        );
         robot.initTurret(hardwareMap);
         robot.initDrivetrain(hardwareMap);
         turret = new Turret(robot.turretServo, robot.turretServo2, robot.turretEncoder, robot.turretHallEffect);

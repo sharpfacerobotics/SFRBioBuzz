@@ -22,20 +22,12 @@ public class IntakeTest extends OpMode {
         robot.initFlowerRamp(hardwareMap);
         intake = new Intake(robot.intakeMotor, robot.flowerRampServoLeft, robot.flowerRampServoRight);
         trigger = new Trigger(robot.triggerMotor);
-        gate = new Gate(robot.pollenGateServo, RobotConfig.POLLEN_GATE_OPEN_POS, RobotConfig.POLLEN_GATE_CLOSED_POS);
-        gate.close();
     }
 
     @Override
     public void loop() {
-        gate.updateGate();
         telemetry.addData("Status", "Running");
         boolean feedRequested = gamepad2.right_trigger > 0.1;
-        if (gamepad2.a || feedRequested) {
-            gate.open();
-        } else {
-            gate.close();
-        }
         intake.updateFlowerIntake(gamepad1.bWasPressed());
 
         boolean feeding = feedRequested && gate.gateActuallyOpen();
@@ -51,7 +43,6 @@ public class IntakeTest extends OpMode {
     public void stop() {
         intake.setIntakePower(0.0);
         trigger.stopFiring();
-        gate.close();
     }
     private static double applyDeadband(double value) {
         return Math.abs(value) < RobotConfig.STICK_DEADBAND ? 0.0 : value;
