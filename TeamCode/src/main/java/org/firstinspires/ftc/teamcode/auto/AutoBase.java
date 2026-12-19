@@ -49,7 +49,7 @@ public abstract class AutoBase extends OpMode {
 
     protected RobotConfig.AllianceColor ALLIANCE = RobotConfig.AllianceColor.RED;
     protected RobotConfig.AutoSide AUTO_SIDE = RobotConfig.AutoSide.INSIDE;
-    private static final long SHOOT_CYCLE_MS = 1700;
+    private static final long SHOOT_CYCLE_MS = 2800;
     private static final double RETRY_FLOWER_TIME = 4.2;
     private static final double RETRY_GARDEN_TIME = 4.2;
     private static final double END_CLEANUP_TIME = 1.5;
@@ -68,6 +68,7 @@ public abstract class AutoBase extends OpMode {
 
     protected Pose start;
     private Pose preParkFlowerPt;
+    private Pose preParkFlowerPtDrive;
     private Pose getParkFlowerPt;
     private Pose preGardenFlowerPt;
     private Pose getGardenFlowerPt;
@@ -81,8 +82,9 @@ public abstract class AutoBase extends OpMode {
     private Pose parkBottom;
 
     private void initPoses(PoseFactory factory) {
-        preParkFlowerPt           = factory.of(50.234, 116.672, 90);
-        getParkFlowerPt           = factory.of(50.288, 125.355, 90);
+        preParkFlowerPt           = factory.of(50.288, 118.905, 90);
+        preParkFlowerPtDrive      = factory.of(62.871, 111.905, 90);
+        getParkFlowerPt           = factory.of(50.288, 130.855, 90);
         preGardenFlowerPt         = factory.of(21.816, 46.369, 180);
         getGardenFlowerPt         = factory.of(15.921, 46.040, 180);
         preGetGarden              = factory.of(7.011, 21.3811, 270);
@@ -100,20 +102,20 @@ public abstract class AutoBase extends OpMode {
 
     private void initBass(RobotConfig.AllianceColor color, RobotConfig.AutoSide side) {
         //hives
-        obstacles.add(new Obstacle(new Node2D(46, 50), 2.6000000000000014, 41.400000000000006, effectiveRadius + 4.5));
-        obstacles.add(new Obstacle(new Node2D(93.9, 50), 2.5999999999999943, 41.400000000000006, effectiveRadius + 4.5));
+        obstacles.add(new Obstacle(new Node2D(46, 50), 2.6000000000000014, 41.400000000000006, effectiveRadius + 3.5));
+        obstacles.add(new Obstacle(new Node2D(93.9, 50), 2.5999999999999943, 41.400000000000006, effectiveRadius + 3.5));
 
         //flowers
-        obstacles.add(new Obstacle(new Node2D(43.4, 137.7), 6.700000000000003, 3.8000000000000114, effectiveRadius - 1.5));
-        obstacles.add(new Obstacle(new Node2D(137.7, 91.4), 3.8000000000000114, 6.699999999999989, effectiveRadius - 1.5));
-        obstacles.add(new Obstacle(new Node2D(91.15, 0), 6.6499999999999915, 3.8, effectiveRadius - 1.5));
-        obstacles.add(new Obstacle(new Node2D(0, 43.65), 3.8, 6.700000000000003, effectiveRadius - 1.5));
+        obstacles.add(new Obstacle(new Node2D(43.4, 137.7), 6.700000000000003, 3.8000000000000114, effectiveRadius - 5.5));
+        obstacles.add(new Obstacle(new Node2D(137.7, 91.4), 3.8000000000000114, 6.699999999999989, effectiveRadius - 5.5));
+        obstacles.add(new Obstacle(new Node2D(91.15, 0), 6.6499999999999915, 3.8, effectiveRadius - 5.5));
+        obstacles.add(new Obstacle(new Node2D(0, 43.65), 3.8, 6.700000000000003, effectiveRadius - 5.5));
 
         //walls
-        obstacles.add(new Obstacle(new Node2D(0, 0), 0, 141.5, effectiveRadius / 2));
-        obstacles.add(new Obstacle(new Node2D(0, 141.5), 141.5, 0.0, effectiveRadius / 2));
-        obstacles.add(new Obstacle(new Node2D(0, 0), 141.5, 0.0, effectiveRadius / 2));
-        obstacles.add(new Obstacle(new Node2D(141.5, 0.0), 0.0, 141.5, effectiveRadius / 2));
+        obstacles.add(new Obstacle(new Node2D(0, 0), 0, 141.5, effectiveRadius / 3));
+        obstacles.add(new Obstacle(new Node2D(0, 141.5), 141.5, 0.0, effectiveRadius / 3));
+        obstacles.add(new Obstacle(new Node2D(0, 0), 141.5, 0.0, effectiveRadius / 3));
+        obstacles.add(new Obstacle(new Node2D(141.5, 0.0), 0.0, 141.5, effectiveRadius / 3));
 
         if (color == RobotConfig.AllianceColor.BLUE) {
             obstacles.add(new Obstacle(new Node2D(0, 0), 60, 144, effectiveRadius));
@@ -151,9 +153,11 @@ public abstract class AutoBase extends OpMode {
     protected Command toGardenSideShootOutside() { return driveToLinear(shootGardenSideOutside, 7); }
     protected Command toParkSideShootInside() { return driveToLinear(shootNotGardenSideInside, 6.5); }
     protected Command toParkSideShootOutside() { return driveToLinear(shootNotGardenSideOutside, 7); }
-    protected Command toParkFlower() { return driveToLinear(getParkFlowerPt, 3); }
+    protected Command toParkFlower() { return driveToLinear(getParkFlowerPt, 1.5); }
     protected Command toGardenFlower() { return driveToLinear(getGardenFlowerPt, 3); }
     protected Command toPreParkFlower() { return driveToTangent(preParkFlowerPt, 4); }
+    protected Command toPreParkFlowerFromInside() { return driveToTangent(preParkFlowerPtDrive, 4); }
+
     protected Command toPreParkFlowerLinear() { return driveToLinear(preParkFlowerPt, 4); }
 
     protected Command toPreGardenFlower() { return driveToLinear(preGardenFlowerPt, 5); }
@@ -344,7 +348,6 @@ public abstract class AutoBase extends OpMode {
         launcher = new PollenLauncher(robot.launchMotorPollen, robot.voltageSensor);
         turret = new Turret(robot.turretServo, robot.turretServo2, robot.turretEncoder, robot.turretHallEffect);
         shooterConfig = new ShooterConfig();
-        intake.retractRamp();
         lights = new Lights(robot.light);
         storage = new Storage(robot, lights);
         storage.setAmt(4);
@@ -354,12 +357,14 @@ public abstract class AutoBase extends OpMode {
     public void start() {
         autoTimer.reset();
         parking = false;
+        intake.retractRamp();
         robot.limelight.start();
         schedule(sequential(
                 autoRoutine().until(() -> !parking && autoTimer.seconds() >= AUTO_SECONDS - PARK_RESERVE),
 
                 lazy(() -> {
                     if (parking) return Command.NOOP;
+                    lights.setColor(Lights.LightColor.RED);
                     intakeWanted = false;
                     triggerWanted = false;
                     intake.retractRamp();
@@ -486,14 +491,13 @@ public abstract class AutoBase extends OpMode {
                 run(() -> intakeWanted = true),
                 parallel(
                     run(timerout::reset),
-                    toPreParkFlower()
+                    toPreParkFlowerFromInside()
                 ),
                 run(timerout::reset),
                 run(() -> intake.lowerRamp()),
                 Groups.loop(
                     sequential(
                         toParkFlower(),
-                        waitMs(400),
                         toPreParkFlowerLinear()
                     )
                 ).until(() -> storage.getAmt() >= 4 || timerout.seconds() > RETRY_FLOWER_TIME),

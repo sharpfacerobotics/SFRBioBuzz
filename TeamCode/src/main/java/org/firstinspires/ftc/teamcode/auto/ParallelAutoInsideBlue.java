@@ -22,7 +22,7 @@ public class ParallelAutoInsideBlue extends AutoBase {
     @Override
     protected Command autoRoutine() {
         return sequential(
-                waitMs(500),
+                waitMs(100),
                 run(() -> intakeWanted = true),
                 hiveVisionCheckX3(),
                 lazy(this::toShootInsideOrWait),
@@ -30,6 +30,7 @@ public class ParallelAutoInsideBlue extends AutoBase {
 
                 //get park flower
                 getParkFlowerUntilFull(),
+                run(() -> intakeWanted = true),
 
                 //shoot
                 hiveVisionCheckX3(),
@@ -38,6 +39,7 @@ public class ParallelAutoInsideBlue extends AutoBase {
 
                 //park
                 toParkTop(),
+                shootCycleForce(),
                 end()
         );
     }

@@ -60,7 +60,7 @@ public class TurretWDriveTuning extends OpMode {
 
         double axial = applyDeadband(-gamepad1.left_stick_y);
         double lateral = applyDeadband(gamepad1.left_stick_x);
-        double yaw = applyDeadband(-gamepad1.right_stick_x);
+        double yaw = applyDeadband(gamepad1.right_stick_x);
 
         drivetrain.drive(axial, lateral, yaw);
 
